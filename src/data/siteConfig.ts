@@ -1,3 +1,4 @@
+import { DRIVE_IMAGES, driveImg } from './driveImages';
 import type { NavItem } from './types';
 
 export const BRAND = {
@@ -39,23 +40,38 @@ export const NAV_ITEMS: readonly NavItem[] = [
 
 /**
  * Configurable contact & integration settings.
- * Replace placeholder values with verified studio contact details via environment variables
- * before publishing to production.
+ * Configure VITE_WHATSAPP_NUMBER, VITE_CONTACT_EMAIL, VITE_INSTAGRAM_URL, and
+ * VITE_INSTAGRAM_DM_URL in `.env.local` or your hosting dashboard (e.g. Vercel).
  */
+const rawWhatsApp = (import.meta.env.VITE_WHATSAPP_NUMBER || '').trim().replace(/[^\d]/g, '');
+const rawEmail = (import.meta.env.VITE_CONTACT_EMAIL || '').trim();
+const rawInstagramUrl = (import.meta.env.VITE_INSTAGRAM_URL || '').trim();
+const rawInstagramDmUrl = (import.meta.env.VITE_INSTAGRAM_DM_URL || '').trim();
+
+if (import.meta.env.DEV) {
+  if (!rawWhatsApp) {
+    console.warn('[Chitrakatha] VITE_WHATSAPP_NUMBER is not set; WhatsApp inquiry channels will remain hidden.');
+  }
+  if (!rawEmail) {
+    console.warn('[Chitrakatha] VITE_CONTACT_EMAIL is not set; Email inquiry channels will remain hidden.');
+  }
+}
+
 export const SITE_CONTACT = {
-  emailPlaceholder: import.meta.env.VITE_CONTACT_EMAIL || 'studio@chitrakatha.example',
-  whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER || '',
-  whatsappDisplayPlaceholder: 'WhatsApp Business (configure VITE_WHATSAPP_NUMBER)',
-  instagramUrl: import.meta.env.VITE_INSTAGRAM_URL || 'https://instagram.com',
-  instagramHandlePlaceholder: '@chitrakatha.exhibition (placeholder)',
+  contactEmail: rawEmail,
+  whatsappNumber: rawWhatsApp,
+  hasWhatsApp: rawWhatsApp.length > 0,
+  hasEmail: rawEmail.length > 0,
+  instagramUrl: rawInstagramUrl || 'https://www.instagram.com/chitrakathaa__/',
+  instagramDmUrl: rawInstagramDmUrl || 'https://ig.me/m/chitrakathaa__',
+  instagramHandle: '@chitrakathaa__',
 } as const;
 
 export const BRAND_MEDIA = {
-  /** Source: https://drive.google.com/file/d/1zkzjHM737XFuzkAhuLm_sa7BFQnQLde5/view?usp=drivesdk */
-  logoUrl: 'https://drive.google.com/thumbnail?id=1zkzjHM737XFuzkAhuLm_sa7BFQnQLde5&sz=w800',
-  /** Source: https://drive.google.com/file/d/1cTFBR2GgEqWo9UtXFV70mgyvW-3akqpA/view?usp=drivesdk */
-  heroBackgroundUrl:
-    'https://drive.google.com/thumbnail?id=1cTFBR2GgEqWo9UtXFV70mgyvW-3akqpA&sz=w2000',
+  logoId: DRIVE_IMAGES.brand.logo.id,
+  logoUrl: driveImg(DRIVE_IMAGES.brand.logo.id, 800),
+  heroId: DRIVE_IMAGES.hero.id,
+  heroBackgroundUrl: driveImg(DRIVE_IMAGES.hero.id, 1600),
 } as const;
 
 export const EXHIBITION_ROOMS = [

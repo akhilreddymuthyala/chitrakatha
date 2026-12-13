@@ -14,7 +14,7 @@ export const NotFoundPage: React.FC = () => {
   return (
     <Layout>
       <PageTransition>
-        <section className="ck-container pt-36 pb-28 max-w-2xl space-y-6">
+        <section className="ck-container pt-16 pb-28 max-w-2xl space-y-6">
           <h1 className="ck-heading-section text-ink">This story is not in our archive.</h1>
           <p className="ck-body-lead">
             The page you requested has moved to another exhibition room.

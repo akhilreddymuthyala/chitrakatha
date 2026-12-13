@@ -2,15 +2,16 @@ import React from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ArtworkCard } from '@/components/ArtworkCard';
+import { DriveImage } from '@/components/DriveImage';
 import { HeritageDivider } from '@/components/HeritageDivider';
-import { IllustrativePlaceholder } from '@/components/IllustrativePlaceholder';
 import { InquiryForm } from '@/components/InquiryForm';
 import { Layout } from '@/components/Layout';
 import { MaskImageReveal } from '@/components/MotionPrimitives';
 import { PageTransition } from '@/components/PageTransition';
 import { ART_FORMS } from '@/data/artForms';
-import { ARTISTS } from '@/data/artists';
 import { ARTWORKS } from '@/data/artworks';
+import { DRIVE_IMAGES } from '@/data/driveImages';
+import { driveImg } from '@/data/driveImages';
 import { useDocumentHead } from '@/hooks/useDocumentHead';
 
 export const ArtFormPage: React.FC = () => {
@@ -19,19 +20,22 @@ export const ArtFormPage: React.FC = () => {
 
   useDocumentHead({
     title: artForm
-      ? `${artForm.title}, CHITRAKATHA`
-      : 'Art Form Not Found, CHITRAKATHA',
+      ? `${artForm.title} — CHITRAKATHA`
+      : 'Art Form Not Found — CHITRAKATHA',
     description: artForm
       ? `${artForm.shortIntro} (${artForm.classification})`
       : 'Requested art form exhibition essay could not be located.',
     canonicalPath: slug ? `/art-forms/${slug}` : '/art-forms',
     ogType: 'article',
+    ogImage: artForm
+      ? driveImg(artForm.image.driveId, 1200)
+      : driveImg(DRIVE_IMAGES.hero.id, 1200),
   });
 
   if (!artForm) {
     return (
       <Layout>
-        <div className="ck-container pt-32 pb-24 space-y-6">
+        <div className="ck-container pt-12 pb-24 space-y-6">
           <h1 className="ck-heading-section text-ink">Art form not found.</h1>
           <Link to="/#art-forms" className="ck-link-slate text-sm">
             <ArrowLeft size={15} strokeWidth={1.5} /> Return to Art Forms
@@ -41,13 +45,12 @@ export const ArtFormPage: React.FC = () => {
     );
   }
 
-  const featuredArtists = ARTISTS.filter((a) => artForm.featuredArtistIds.includes(a.id));
   const featuredArtworks = ARTWORKS.filter((aw) => aw.artFormSlug === artForm.slug);
 
   return (
     <Layout>
       <PageTransition>
-        <article className="ck-container pt-28 md:pt-36 pb-24 space-y-16">
+        <article className="ck-container pt-10 md:pt-14 pb-24 space-y-16">
           <Link
             to="/#art-forms"
             className="ck-link-slate text-sm"
@@ -59,14 +62,10 @@ export const ArtFormPage: React.FC = () => {
             <div className="lg:col-span-6 space-y-6">
               <div className="flex flex-wrap items-center gap-3 ck-pencil">
                 <span className="num">Expression {artForm.number}</span>
-                <span>{artForm.collectionTitle}</span>
+                <span>{artForm.classification}</span>
               </div>
 
               <h1 className="ck-heading-section text-ink">{artForm.title}</h1>
-
-              <span className="inline-block text-xs px-3 py-1 border border-card-edge bg-card text-ink rounded-pill">
-                {artForm.classification}
-              </span>
 
               <p className="ck-body-lead">{artForm.shortIntro}</p>
 
@@ -103,43 +102,17 @@ export const ArtFormPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-6 space-y-8">
+            <div className="lg:col-span-6 order-first lg:order-last space-y-8">
               <div className="ck-mat border border-card-edge">
                 <MaskImageReveal className="border border-card-edge bg-paper-2">
-                  {artForm.image.url ? (
-                    <img
-                      src={artForm.image.url}
-                      alt={artForm.image.alt}
-                      className="w-full aspect-[4/5] object-cover"
-                    />
-                  ) : (
-                    <IllustrativePlaceholder
-                      label={artForm.title}
-                      caption={artForm.image.alt}
-                      aspectClass="aspect-[4/5]"
-                    />
-                  )}
+                  <DriveImage
+                    driveId={artForm.image.driveId}
+                    alt={artForm.image.alt}
+                    aspectClass="aspect-[4/5]"
+                    sizes="(max-width: 1024px) 100vw, 48vw"
+                  />
                 </MaskImageReveal>
               </div>
-
-              {/* Featured Artist Attribution */}
-              {featuredArtists.length > 0 && (
-                <div className="ck-stock border border-card-edge p-6 space-y-3">
-                  <span className="ck-pencil block">Practising studio attribution</span>
-                  {featuredArtists.map((artist) => (
-                    <div key={artist.id} className="space-y-1.5">
-                      <Link
-                        to={`/artists/${artist.slug}`}
-                        className="font-display text-2xl font-normal text-ink hover:text-accent inline-flex items-center gap-2"
-                      >
-                        {artist.name}
-                        <ArrowUpRight size={16} strokeWidth={1.5} />
-                      </Link>
-                      <p className="text-xs text-muted">{artist.shortBio}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
           </div>
 
@@ -173,7 +146,12 @@ export const ArtFormPage: React.FC = () => {
 
           {/* Inquiry Section */}
           <div className="max-w-2xl">
-            <InquiryForm contextType="art-form" artFormTitle={artForm.title} />
+            <InquiryForm
+              artFormTitle={artForm.title}
+              preselectedArtForm={artForm.title}
+              preselectedType={artForm.slug === 'wall-paintings' ? 'Wall painting' : 'Custom order'}
+              contextChip={`Enquiring about: ${artForm.title}`}
+            />
           </div>
         </article>
       </PageTransition>

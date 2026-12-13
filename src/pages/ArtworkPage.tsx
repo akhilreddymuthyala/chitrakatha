@@ -28,10 +28,6 @@ export const ArtworkPage: React.FC = () => {
           artform: artwork.artFormLabel,
           artMedium: artwork.medium,
           description: artwork.backstory,
-          creator: {
-            '@type': 'Person',
-            name: artwork.artistName,
-          },
         }
       : undefined,
   });

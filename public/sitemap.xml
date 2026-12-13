@@ -13,19 +13,16 @@
   <url><loc>/art-forms/pastel-drawing</loc><priority>0.9</priority></url>
   <url><loc>/art-forms/wall-paintings</loc><priority>0.9</priority></url>
   <url><loc>/art-forms/diy-acrylic</loc><priority>0.9</priority></url>
-  <!-- Illustrative Artworks -->
-  <url><loc>/artworks/illustrative-tree-of-quiet-waters</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-desert-mirrors-at-dusk</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-sandstone-courtyard-five-pm</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-river-ghats-morning-mist</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-concentric-stillness-iv</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-lotus-reeds-river-scroll</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-monsoon-lanterns-twilight</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-courtyard-botanical-wall-mural</loc><priority>0.8</priority></url>
-  <url><loc>/artworks/illustrative-lotus-study-diy-acrylic-kit</loc><priority>0.8</priority></url>
-  <!-- Artist Discovery Profiles -->
-  <url><loc>/artists/illustrative-textile-narrative-atelier</loc><priority>0.7</priority></url>
-  <url><loc>/artists/illustrative-kutch-relief-and-pigment-studio</loc><priority>0.7</priority></url>
-  <url><loc>/artists/illustrative-pointillism-and-mural-practitioner</loc><priority>0.7</priority></url>
-  <url><loc>/artists/illustrative-fine-art-studio-painter</loc><priority>0.7</priority></url>
+  <!-- Artworks -->
+  <url><loc>/artworks/lord-ganesha-folk-border</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/sacred-kalyanam-mirror-border</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/peacock-under-scalloped-arch</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/twilight-over-mountain-lake</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/lotus-waters-wooden-boats</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/classical-grace-dark-paper</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/still-ripples-at-dusk</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/crimson-web-studio-duo</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/courtyard-folk-village-mural</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/kolam-mandala-pillar-motif</loc><priority>0.8</priority></url>
+  <url><loc>/artworks/tree-of-life-sacred-nandi-wall</loc><priority>0.8</priority></url>
 </urlset>

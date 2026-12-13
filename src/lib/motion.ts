@@ -36,11 +36,11 @@ export const layoutSpringTransition: Transition = {
 
 export const VIEWPORT_ONCE = {
   once: true,
-  amount: 0.16,
+  amount: 'some',
 } as const;
 
 export const fadeUpVariants: Variants = {
-  hidden: { opacity: 0, y: 22 },
+  hidden: { opacity: 0, y: 12 },
   visible: {
     opacity: 1,
     y: 0,

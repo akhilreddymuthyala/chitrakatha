@@ -1,33 +1,30 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import heroExhibitionImg from '@/assets/images/hero-kalamkari-linework.jpg';
-import { BRAND_MEDIA } from '@/data/siteConfig';
+import { DriveImage } from '@/components/DriveImage';
+import { DRIVE_IMAGES } from '@/data/driveImages';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { fadeUpVariants, heroStaggerVariants } from '@/lib/motion';
+import { scrollToTarget } from '@/lib/navigation';
 
 /**
  * SECTION 01: HERO
- * Atelier Stage/Ledge composition: Sentient 300 display head on the left,
- * matted Kalamkari ink linework print on cotton stock on the right,
- * all visible above the fold at 1280x800 and 1440x900.
+ * Outermost `#home` wrapper aligns directly beneath the sticky header (`scrollY = 0`),
+ * with Sentient 300 display head on the left and Hanuman ink study on the right.
  */
 export const Hero: React.FC = () => {
   const prefersReducedMotion = useReducedMotion();
 
-  const scrollToSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    const target = document.getElementById(id);
-    if (target) {
-      event.preventDefault();
-      target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
-      window.history.replaceState(null, '', `/#${id}`);
-    }
+  const handleCtaClick = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    event.preventDefault();
+    scrollToTarget(id);
   };
 
   return (
     <section
       id="home"
       aria-label="Enter the World of Chitrakatha"
-      className="relative min-h-[min(100svh,56rem)] flex items-center pt-24 pb-12 md:pt-28 md:pb-16 border-b border-rule"
+      className="relative flex items-center py-8 sm:py-10 md:py-14 border-b border-rule"
+      style={{ minHeight: 'min(calc(100svh - var(--header-h, 84px)), 52rem)' }}
     >
       <div className="ck-container">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -58,7 +55,7 @@ export const Hero: React.FC = () => {
             >
               <a
                 href="#our-story"
-                onClick={(e) => scrollToSection(e, 'our-story')}
+                onClick={(e) => handleCtaClick(e, 'our-story')}
                 className="ck-btn whitespace-nowrap"
               >
                 Explore the stories
@@ -66,10 +63,10 @@ export const Hero: React.FC = () => {
 
               <a
                 href="#gallery"
-                onClick={(e) => scrollToSection(e, 'gallery')}
+                onClick={(e) => handleCtaClick(e, 'gallery')}
                 className="ck-link-slate text-sm font-medium whitespace-nowrap"
               >
-                Discover the artists
+                Browse the gallery
               </a>
             </motion.div>
           </motion.div>
@@ -82,23 +79,17 @@ export const Hero: React.FC = () => {
             className="lg:col-span-6"
           >
             <figure className="ck-mat">
-              <div className="aspect-[4/3] overflow-hidden bg-paper-2 border border-card-edge">
-                <img
-                  src={BRAND_MEDIA.heroBackgroundUrl}
-                  alt="Traditional Indian Kalamkari ink linework drawing depicting a sacred wedding ceremony beneath an ornate mandapa arch on cotton"
-                  fetchPriority="high"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    if (e.currentTarget.src !== heroExhibitionImg) {
-                      e.currentTarget.src = heroExhibitionImg;
-                    }
-                  }}
-                  className="w-full h-full object-cover object-center"
-                />
-              </div>
+              <DriveImage
+                driveId={DRIVE_IMAGES.hero.id}
+                alt={DRIVE_IMAGES.hero.alt}
+                aspectClass="aspect-[4/3]"
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                priority="hero"
+                className="border border-card-edge"
+              />
+              {/* TODO(client): Confirm exact artwork title for hanuman.jpeg */}
               <figcaption className="mt-3 flex items-baseline justify-between gap-4 ck-pencil">
-                <span>Plate 01, Kalamkari ink linework on cotton</span>
+                <span>Plate 01, Panchamukhi Hanuman ink study on handmade paper</span>
                 <span>Chitrakatha archive</span>
               </figcaption>
             </figure>

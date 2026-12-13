@@ -1,16 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
-import { ArtFormCard } from '@/components/ArtFormCard';
+import { DriveImage } from '@/components/DriveImage';
 import { SectionReveal } from '@/components/MotionPrimitives';
 import { SectionHeading } from '@/components/SectionHeading';
 import { ART_FORMS } from '@/data/artForms';
-import { ARTISTS } from '@/data/artists';
 import { ARTWORKS } from '@/data/artworks';
 import type { ArtForm } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
-import { EDITORIAL_EASE, MOTION_TIMING } from '@/lib/motion';
+import { EDITORIAL_EASE } from '@/lib/motion';
 
 const STRIP_STAINS = [
   'var(--stain-1)',
@@ -25,34 +24,36 @@ const STRIP_STAINS = [
 /**
  * SECTION 03: EXPLORE THE ART FORMS
  * Atelier signature: cotton sample strips on a rail as real tabs,
- * dropping when chosen to reveal the matted plate and wall label,
- * followed by the three curatorial collections.
+ * dropping when chosen to reveal the matted plate and wall label.
  */
 export const ExploreArtForms: React.FC = () => {
   const [selectedArtForm, setSelectedArtForm] = useState<ArtForm>(ART_FORMS[0]);
   const prefersReducedMotion = useReducedMotion();
-
-  const heritageCollection = useMemo(
-    () => ART_FORMS.filter((af) => af.collection === 'heritage-folk'),
-    []
-  );
-  const studioCollection = useMemo(
-    () => ART_FORMS.filter((af) => af.collection === 'studio-fine-art'),
-    []
-  );
-  const muralCollection = useMemo(
-    () => ART_FORMS.filter((af) => af.collection === 'murals-experiences'),
-    []
-  );
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleSelect = (artForm: ArtForm) => {
     setSelectedArtForm(artForm);
   };
 
-  const relatedArtists = useMemo(
-    () => ARTISTS.filter((a) => selectedArtForm.featuredArtistIds.includes(a.id)),
-    [selectedArtForm]
-  );
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      nextIndex = (index + 1) % ART_FORMS.length;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      nextIndex = (index - 1 + ART_FORMS.length) % ART_FORMS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = ART_FORMS.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      const targetForm = ART_FORMS[nextIndex];
+      setSelectedArtForm(targetForm);
+      tabRefs.current[nextIndex]?.focus();
+    }
+  };
 
   const relatedArtworks = useMemo(
     () => ARTWORKS.filter((aw) => aw.artFormSlug === selectedArtForm.slug),
@@ -65,13 +66,13 @@ export const ExploreArtForms: React.FC = () => {
       aria-labelledby="art-forms-heading"
       className="ck-section bg-paper-2 border-b border-rule"
     >
-      <div className="ck-container space-y-16 md:space-y-20">
+      <div className="ck-container space-y-10 md:space-y-12">
         <SectionReveal>
           <div id="art-forms-heading">
             <SectionHeading
               roomNumber="03"
               title="Seven expressions. Countless stories."
-              subtitle="Organized across three curatorial collections, distinguishing verified regional craft lineages from contemporary studio and spatial practices."
+              subtitle="Discover seven artistic expressions spanning traditional ink linework, mirror relief, studio painting, and site-specific wall murals."
             />
           </div>
         </SectionReveal>
@@ -86,7 +87,7 @@ export const ExploreArtForms: React.FC = () => {
               <div
                 role="tablist"
                 aria-label="Seven art form sample strips"
-                className="flex gap-2.5 sm:gap-3 overflow-x-auto pb-4 pt-0"
+                className="flex gap-2.5 sm:gap-3 overflow-x-auto pb-4 pt-0 snap-x snap-mandatory ck-scroll-fade-x"
               >
                 {ART_FORMS.map((af, idx) => {
                   const selected = selectedArtForm.id === af.id;
@@ -94,11 +95,18 @@ export const ExploreArtForms: React.FC = () => {
                   return (
                     <button
                       key={af.id}
+                      ref={(node) => {
+                        tabRefs.current[idx] = node;
+                      }}
+                      id={`artform-tab-${af.id}`}
                       type="button"
                       role="tab"
                       aria-selected={selected}
+                      aria-controls={`artform-panel-${af.id}`}
+                      tabIndex={selected ? 0 : -1}
                       onClick={() => handleSelect(af)}
-                      className={`group relative flex flex-col items-center justify-between w-12 sm:w-14 shrink-0 pt-3 pb-4 px-1.5 ck-stock border transition-transform duration-200 cursor-pointer ${
+                      onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                      className={`group snap-start relative flex flex-col items-center justify-between w-12 sm:w-14 shrink-0 pt-3 pb-4 px-1.5 ck-stock border transition-transform duration-200 cursor-pointer ${
                         selected
                           ? 'translate-y-4 border-ink ring-1 ring-ink'
                           : 'translate-y-0 border-card-edge hover:translate-y-1.5'
@@ -137,25 +145,25 @@ export const ExploreArtForms: React.FC = () => {
             <AnimatePresence mode="wait">
               <motion.div
                 key={selectedArtForm.id}
+                id={`artform-panel-${selectedArtForm.id}`}
                 role="tabpanel"
+                aria-labelledby={`artform-tab-${selectedArtForm.id}`}
                 aria-live="polite"
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={prefersReducedMotion ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: MOTION_TIMING.hover, ease: EDITORIAL_EASE }}
+                initial={prefersReducedMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
                 className="ck-stock p-6 md:p-8 space-y-6"
               >
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
                   <div className="md:col-span-5">
-                    <div className="aspect-[4/3] overflow-hidden border border-card-edge bg-paper-2">
-                      {selectedArtForm.image.url && (
-                        <img
-                          src={selectedArtForm.image.url}
-                          alt={selectedArtForm.image.alt}
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                    </div>
+                    <DriveImage
+                      driveId={selectedArtForm.image.driveId}
+                      alt={selectedArtForm.image.alt}
+                      aspectClass="aspect-[4/3]"
+                      sizes="(max-width: 768px) 100vw, 25vw"
+                      className="border border-card-edge"
+                    />
                   </div>
 
                   <div className="md:col-span-7 space-y-3">
@@ -195,40 +203,27 @@ export const ExploreArtForms: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="ck-ruled pt-5 grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <div className="border-t-0 space-y-1.5">
-                    <span className="ck-meta text-ink block">Featured artist</span>
-                    {relatedArtists.map((artist) => (
-                      <Link
-                        key={artist.id}
-                        to={`/artists/${artist.slug}`}
-                        className="ck-link-slate text-sm block w-fit"
-                      >
-                        {artist.name}
-                        <ArrowUpRight size={13} />
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="border-t-0 space-y-1.5">
-                    <span className="ck-meta text-ink block">Related works</span>
-                    {relatedArtworks.length > 0 ? (
-                      relatedArtworks.map((aw) => (
+                <div className="ck-ruled pt-5 space-y-1.5">
+                  <span className="ck-meta text-ink block">Selected works in this expression</span>
+                  {relatedArtworks.length > 0 ? (
+                    <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+                      {relatedArtworks.map((aw) => (
                         <Link
                           key={aw.id}
                           to={`/artworks/${aw.slug}`}
-                          className="ck-link-slate text-sm block w-fit"
+                          className="ck-link-slate text-sm w-fit"
                         >
                           {aw.title}
                           <ArrowUpRight size={13} />
                         </Link>
-                      ))
-                    ) : (
-                      <a href="#gallery" className="ck-link-slate text-sm w-fit">
-                        Explore Stories on Canvas
-                        <ArrowUpRight size={13} />
-                      </a>
-                    )}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <a href="#gallery" className="ck-link-slate text-sm w-fit">
+                      Explore Stories on Canvas
+                      <ArrowUpRight size={13} />
+                    </a>
+                  )}
                 </div>
 
                 <div className="pt-2 flex flex-wrap items-center gap-5">
@@ -247,117 +242,6 @@ export const ExploreArtForms: React.FC = () => {
                 </div>
               </motion.div>
             </AnimatePresence>
-          </div>
-        </div>
-
-        {/* COLLECTION 01: HERITAGE & FOLK EXPRESSIONS */}
-        <div className="space-y-8 pt-4">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-rule pb-4">
-            <div>
-              <span className="ck-pencil block">Collection 01</span>
-              <h3 className="font-display text-3xl font-normal text-ink mt-1">
-                Heritage and Folk Expressions
-              </h3>
-            </div>
-            <p className="ck-body text-sm max-w-md">
-              Kalamkari narrative textiles, Kutch Lippan Kaam mud and mirror relief, and
-              contemporary pointillist Dot Mandala art.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-6">
-              {heritageCollection[0] && (
-                <ArtFormCard
-                  artForm={heritageCollection[0]}
-                  layoutVariant="featured"
-                  isSelected={selectedArtForm.id === heritageCollection[0].id}
-                  onSelect={handleSelect}
-                />
-              )}
-            </div>
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-8">
-              {heritageCollection.slice(1).map((artForm) => (
-                <ArtFormCard
-                  key={artForm.id}
-                  artForm={artForm}
-                  layoutVariant="wide"
-                  isSelected={selectedArtForm.id === artForm.id}
-                  onSelect={handleSelect}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* COLLECTION 02: STUDIO FINE ART */}
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-rule pb-4">
-            <div>
-              <span className="ck-pencil block">Collection 02</span>
-              <h3 className="font-display text-3xl font-normal text-ink mt-1">
-                Studio Fine Art
-              </h3>
-            </div>
-            <p className="ck-body text-sm max-w-md">
-              Original Canvas Paintings and luminous Soft Pastel Drawings exploring memory,
-              architectural quietude, and natural light.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7">
-              {studioCollection[0] && (
-                <ArtFormCard
-                  artForm={studioCollection[0]}
-                  layoutVariant="wide"
-                  isSelected={selectedArtForm.id === studioCollection[0].id}
-                  onSelect={handleSelect}
-                />
-              )}
-            </div>
-            <div className="lg:col-span-5">
-              {studioCollection[1] && (
-                <ArtFormCard
-                  artForm={studioCollection[1]}
-                  layoutVariant="tall"
-                  isSelected={selectedArtForm.id === studioCollection[1].id}
-                  onSelect={handleSelect}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* COLLECTION 03: MURALS & CREATIVE EXPERIENCES */}
-        <div className="space-y-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-rule pb-4">
-            <div>
-              <span className="ck-pencil block">Collection 03</span>
-              <h3 className="font-display text-3xl font-normal text-ink mt-1">
-                Murals and Creative Experiences
-              </h3>
-            </div>
-            <p className="ck-body text-sm max-w-md">
-              Site-specific hand-painted Wall Paintings and guided DIY Acrylic Painting kits
-              that invite hands-on participation.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {muralCollection.map((artForm, index) => (
-              <div
-                key={artForm.id}
-                className={index === 0 ? 'lg:col-span-7' : 'lg:col-span-5'}
-              >
-                <ArtFormCard
-                  artForm={artForm}
-                  layoutVariant={index === 0 ? 'wide' : 'compact'}
-                  isSelected={selectedArtForm.id === artForm.id}
-                  onSelect={handleSelect}
-                />
-              </div>
-            ))}
           </div>
         </div>
       </div>

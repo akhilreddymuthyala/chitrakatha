@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
-import { IllustrativePlaceholder } from '@/components/IllustrativePlaceholder';
+import { DriveImage } from '@/components/DriveImage';
 import type { Artwork } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { EDITORIAL_EASE, MOTION_TIMING } from '@/lib/motion';
@@ -18,14 +18,8 @@ const ASPECT_MAP: Record<Artwork['primaryImage']['aspectRatio'], string> = {
   square: 'aspect-square',
 };
 
-const STATUS_BADGE_MAP: Record<Artwork['status'], string> = {
-  Available: 'bg-card text-ink border-card-edge',
-  Sold: 'bg-ink text-paper border-ink',
-  'Commission Available': 'bg-paper-2 text-ink border-rule',
-};
-
 /**
- * Atelier matted artwork card for Stories on Canvas.
+ * Atelier matted artwork card for Stories on Canvas (no prices, no artist attribution).
  */
 export const ArtworkCard: React.FC<ArtworkCardProps> = ({ artwork, offsetTop = false }) => {
   const prefersReducedMotion = useReducedMotion();
@@ -44,36 +38,21 @@ export const ArtworkCard: React.FC<ArtworkCardProps> = ({ artwork, offsetTop = f
         to={`/artworks/${artwork.slug}`}
         className="relative block overflow-hidden ck-mat border border-card-edge"
       >
-        {artwork.primaryImage.url ? (
-          <div className={`w-full ${aspectClass} overflow-hidden border border-card-edge bg-paper-2`}>
-            <img
-              src={artwork.primaryImage.url}
-              alt={artwork.primaryImage.alt}
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover ck-image-zoom"
-            />
-          </div>
-        ) : (
-          <IllustrativePlaceholder
-            label={artwork.title}
-            caption={artwork.primaryImage.alt}
-            aspectClass={aspectClass}
-          />
-        )}
-
-        <span
-          className={`absolute top-5 left-5 text-xs px-2.5 py-0.5 border ${STATUS_BADGE_MAP[artwork.status]}`}
-        >
-          {artwork.status}
-        </span>
+        <DriveImage
+          driveId={artwork.primaryImage.driveId}
+          alt={artwork.primaryImage.alt}
+          aspectClass={aspectClass}
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="border border-card-edge"
+          imgClassName="ck-image-zoom"
+        />
       </Link>
 
-      {/* Wall Plaque Metadata */}
+      {/* Museum-label Plaque Metadata */}
       <div className="pt-4 space-y-2 ck-artwork-meta-shift">
         <div className="flex items-center justify-between gap-2 ck-pencil">
-          <span>{artwork.artFormLabel}</span>
-          <span>{artwork.dimensions.split('(')[0].trim()}</span>
+          <span className="uppercase tracking-[0.08em]">{artwork.artFormLabel}</span>
+          <span>{artwork.categoryLabel}</span>
         </div>
 
         <h3 className="font-display text-2xl font-normal leading-snug text-ink">
@@ -85,26 +64,14 @@ export const ArtworkCard: React.FC<ArtworkCardProps> = ({ artwork, offsetTop = f
           </Link>
         </h3>
 
-        <p className="text-xs text-muted">
-          {artwork.artistName}
-          {artwork.region ? `, ${artwork.region}` : ''}
-        </p>
-
         <p className="ck-body text-sm line-clamp-2">
           {artwork.shortStory}
         </p>
 
         <div className="pt-3 flex items-center justify-between gap-3 border-t border-rule">
-          <div>
-            <span className="font-display text-lg text-ink num">
-              {artwork.priceInr
-                ? `₹${artwork.priceInr.toLocaleString('en-IN')}`
-                : 'Commission on inquiry'}
-            </span>
-            <span className="block ck-pencil">
-              Illustrative sample
-            </span>
-          </div>
+          <span className="ck-pencil">
+            {artwork.size || artwork.dimensions}
+          </span>
 
           <Link
             to={`/artworks/${artwork.slug}`}

@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { ArrowLeft, ArrowUpRight, Info } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+import { DriveImage } from '@/components/DriveImage';
 import { HeritageDivider } from '@/components/HeritageDivider';
-import { IllustrativePlaceholder } from '@/components/IllustrativePlaceholder';
 import { InquiryForm } from '@/components/InquiryForm';
 import { RevealItem, SectionReveal } from '@/components/MotionPrimitives';
-import { ARTISTS } from '@/data/artists';
 import type { Artwork } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { EDITORIAL_EASE, MOTION_TIMING } from '@/lib/motion';
@@ -16,26 +15,30 @@ interface ArtworkDetailProps {
 }
 
 /**
- * Atelier museum-catalogue artwork detail view.
+ * Atelier museum-catalogue artwork detail view (no prices, no artist attribution).
  */
 export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
   const prefersReducedMotion = useReducedMotion();
-  const artist = ARTISTS.find((a) => a.id === artwork.artistId);
 
   const galleryFrames = [
     {
-      url: artwork.primaryImage.url,
+      driveId: artwork.primaryImage.driveId,
       alt: artwork.primaryImage.alt,
       caption: 'Primary exhibition plate',
     },
     ...artwork.processImages,
-  ].filter((frame) => Boolean(frame.url));
+  ].filter((frame) => Boolean(frame.driveId));
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const currentFrame = galleryFrames[activeIndex];
+  const currentFrame = galleryFrames[activeIndex] ?? galleryFrames[0];
+
+  const defaultInquiryType =
+    artwork.category === 'wall-painting' ? 'Wall painting' : 'Tabletop painting';
+  const defaultSize =
+    artwork.category === 'tabletop' && artwork.size ? artwork.size : undefined;
 
   return (
-    <article className="ck-container pt-28 md:pt-36 pb-24 space-y-14">
+    <article className="ck-container pt-10 md:pt-14 pb-24 space-y-14">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <Link
           to="/#gallery"
@@ -45,7 +48,7 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
         </Link>
 
         <span className="text-xs px-3 py-1 border border-card-edge bg-card text-ink rounded-pill">
-          {artwork.status}
+          {artwork.categoryLabel}
         </span>
       </div>
 
@@ -59,19 +62,13 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
             transition={{ duration: MOTION_TIMING.section, ease: EDITORIAL_EASE }}
             className="ck-mat border border-card-edge"
           >
-            {currentFrame ? (
-              <div className="overflow-hidden border border-card-edge bg-paper-2">
-                <img
-                  src={currentFrame.url}
-                  alt={currentFrame.alt}
-                  className="w-full max-h-[75vh] object-cover"
-                />
-              </div>
-            ) : (
-              <IllustrativePlaceholder
-                label={artwork.title}
-                caption={artwork.primaryImage.alt}
-                aspectClass="aspect-[4/5]"
+            {currentFrame && (
+              <DriveImage
+                driveId={currentFrame.driveId}
+                alt={currentFrame.alt}
+                aspectClass="aspect-[4/3]"
+                sizes="(max-width: 1024px) 100vw, 56vw"
+                className="border border-card-edge"
               />
             )}
             {currentFrame && (
@@ -84,7 +81,7 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
           {/* Process & Detail Thumbnails */}
           {galleryFrames.length > 1 && (
             <div className="space-y-2 pt-2">
-              <span className="ck-meta block">Exhibition and process plates</span>
+              <span className="ck-meta block">Exhibition and detail plates</span>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                 {galleryFrames.map((frame, idx) => {
                   const active = idx === activeIndex;
@@ -99,10 +96,12 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
                           : 'border-card-edge opacity-80 hover:opacity-100'
                       }`}
                     >
-                      <img
-                        src={frame.url}
+                      <DriveImage
+                        driveId={frame.driveId}
                         alt={frame.alt}
-                        className="w-full aspect-[4/3] object-cover"
+                        width={480}
+                        aspectClass="aspect-[4/3]"
+                        sizes="180px"
                       />
                     </button>
                   );
@@ -131,42 +130,14 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
               <h1 className="ck-heading-artwork text-ink">{artwork.title}</h1>
             </RevealItem>
 
-            <RevealItem>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-2">
-                <span>
-                  By{' '}
-                  {artist ? (
-                    <Link
-                      to={`/artists/${artist.slug}`}
-                      className="ck-link-slate font-medium"
-                    >
-                      {artist.name}
-                    </Link>
-                  ) : (
-                    <strong className="text-ink font-medium">{artwork.artistName}</strong>
-                  )}
-                </span>
-                {artwork.region && <span className="text-xs text-muted">{artwork.region}</span>}
-              </div>
-            </RevealItem>
+            {artwork.region && (
+              <RevealItem>
+                <p className="text-xs text-muted">{artwork.region}</p>
+              </RevealItem>
+            )}
           </SectionReveal>
 
           <HeritageDivider variant="hairline" />
-
-          {/* Price & Illustrative Notice */}
-          <div className="ck-stock border border-card-edge flex items-baseline justify-between gap-4 px-5 py-4">
-            <div>
-              <span className="ck-pencil block">Illustrative valuation</span>
-              <p className="font-display text-3xl font-light text-ink mt-0.5 num">
-                {artwork.priceInr
-                  ? `₹${artwork.priceInr.toLocaleString('en-IN')}`
-                  : 'Custom quote'}
-              </p>
-            </div>
-            <span className="text-xs text-muted text-right max-w-[12rem]">
-              {artwork.priceNote}
-            </span>
-          </div>
 
           {/* Complete Backstory & Cultural Context */}
           <div className="space-y-3">
@@ -182,8 +153,8 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
               <dd className="text-ink mt-1">{artwork.medium}</dd>
             </div>
             <div className="border-t-0">
-              <dt className="ck-pencil">Dimensions</dt>
-              <dd className="text-ink mt-1">{artwork.dimensions}</dd>
+              <dt className="ck-pencil">Size / Dimensions</dt>
+              <dd className="text-ink mt-1">{artwork.size || artwork.dimensions}</dd>
             </div>
             <div className="sm:col-span-2 pt-3">
               <dt className="ck-pencil">Materials and techniques</dt>
@@ -192,48 +163,18 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
               </dd>
             </div>
             <div className="sm:col-span-2 pt-3">
-              <dt className="ck-pencil">Framing and presentation</dt>
+              <dt className="ck-pencil">Presentation</dt>
               <dd className="text-ink-2 mt-1">{artwork.framingInfo}</dd>
             </div>
           </dl>
 
-          {/* Artist Profile Card Summary */}
-          {artist && (
-            <div className="ck-stock border border-card-edge p-5 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="ck-pencil">Artist attribution</span>
-                <Link
-                  to={`/artists/${artist.slug}`}
-                  className="ck-link-slate text-xs"
-                >
-                  Full profile <ArrowUpRight size={13} strokeWidth={1.5} />
-                </Link>
-              </div>
-              <p className="font-display text-xl font-normal text-ink">{artist.name}</p>
-              <p className="text-sm text-ink-2">
-                “{artist.voiceQuote}”
-              </p>
-            </div>
-          )}
-
-          {artwork.isIllustrativeSample && (
-            <div className="flex items-start gap-2.5 text-xs text-muted bg-paper-2 border border-rule p-3.5">
-              <Info size={15} className="text-accent shrink-0 mt-0.5" />
-              <span>
-                This listing is an illustrative sample entry prepared for the Chitrakatha
-                exhibition. Availability and pricing are confirmed directly with the studio upon
-                inquiry.
-              </span>
-            </div>
-          )}
-
-          {/* Purchase / Inquiry Form with Prefilled WhatsApp */}
+          {/* Artwork Inquiry Form with Prefilled WhatsApp */}
           <InquiryForm
-            contextType="artwork"
             artworkTitle={artwork.title}
-            artistName={artwork.artistName}
-            medium={artwork.medium}
-            priceInr={artwork.priceInr}
+            artFormTitle={artwork.artFormLabel}
+            preselectedArtForm={artwork.artFormLabel}
+            preselectedType={defaultInquiryType}
+            preselectedSize={defaultSize}
             compact
           />
         </div>

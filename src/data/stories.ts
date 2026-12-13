@@ -1,15 +1,10 @@
-import storyArtisanHandsImg from '@/assets/images/story-artisan-hands.webp';
-import heroExhibitionImg from '@/assets/images/hero-exhibition.webp';
-import artformLippanImg from '@/assets/images/artform-lippan.webp';
-import artformDotMandalaImg from '@/assets/images/artform-dot-mandala.webp';
-import artformCanvasImg from '@/assets/images/artform-canvas.webp';
-import artformDiyAcrylicImg from '@/assets/images/artform-diy-acrylic.webp';
+import { DRIVE_IMAGES } from './driveImages';
 import type { CreationStage } from './types';
 
 /**
  * Documentary creation stages for Section 05 ("Behind the Creation").
- * Covers raw materials, sketching, clay shaping & mirror setting, dot repetition,
- * impasto & pastel layering, and participatory making.
+ * Uses client images from Google Drive showing studio preparation, linework,
+ * hand-held works, mirror framing, geometry mapping, and wall murals.
  */
 export const CREATION_STAGES: CreationStage[] = [
   {
@@ -17,13 +12,12 @@ export const CREATION_STAGES: CreationStage[] = [
     title: 'Gathering Earth, Clay & Raw Surface',
     artForm: 'Raw Materials',
     description:
-      'Every piece begins before the first mark: soaking handmade cotton sheets, grinding mineral pigments in clay bowls, and conditioning natural earth compounds.',
-    artistNote: 'Preparation slows the mind until the surface feels ready.',
-    materials: ['Cotton rag & handloom cloth', 'Mineral & botanical pigments', 'Earthen clay bowls'],
+      'Every piece begins before the first mark: conditioning handmade cotton sheets, sharpening fine drawing pencils, and laying out quiet contour lines on raw paper.',
+    studioNote: 'Preparation slows the mind until the surface feels ready.',
+    materials: ['Handmade deckle-edged paper', 'Fine ink pens & pencils', 'Prepared studio ground'],
     image: {
-      url: storyArtisanHandsImg,
-      alt: 'Documentary studio view of artisan hands with earthen bowls of vermilion, turmeric, terracotta, and indigo pigments over handmade cotton paper',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[0].id,
+      alt: DRIVE_IMAGES.creation[0].alt,
     },
   },
   {
@@ -31,13 +25,12 @@ export const CREATION_STAGES: CreationStage[] = [
     title: 'Kalamkari Contour & Botanical Flow',
     artForm: 'Kalamkari Style',
     description:
-      'Fine bamboo-pen outlines trace lotus vines, stems, and border rhythms across cloth before layered indigo, madder, and ochre washes settle into the weave.',
-    artistNote: 'A steady line breathes at the same pace as the hand holding the kalam.',
-    materials: ['Bamboo kalam / fine nib', 'Treated cotton weave', 'Madder & indigo washes'],
+      'Fine outlines trace lotus blooms, stems, and sacred figures across paper before layered saffron, pink, and indigo washes settle into the composition.',
+    studioNote: 'A steady line breathes at the same pace as the hand holding the brush.',
+    materials: ['Fine nib & detail brushes', 'Archival cotton paper', 'Layered pigment washes'],
     image: {
-      url: heroExhibitionImg,
-      alt: 'Detailed view of Kalamkari-inspired bamboo-pen lotus linework and mineral pigment washes on raw handloom cotton',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[1].id,
+      alt: DRIVE_IMAGES.creation[1].alt,
     },
   },
   {
@@ -45,27 +38,25 @@ export const CREATION_STAGES: CreationStage[] = [
     title: 'Shaping Clay Coils & Setting Mirrors',
     artForm: 'Lippan Kaam',
     description:
-      'Soft clay is hand-rolled into fine ridges, laid along geometric symmetry lines, and inlaid with small hand-cut mirrors (abhla) that answer shifting room light.',
-    artistNote: 'Relief and mirror only converse once the clay dries to a matte whisper.',
-    materials: ['Terracotta clay relief mix', 'Hand-cut abhla mirrors', 'Matte lime wash'],
+      'Intricate narrative linework is anchored with crimson borders and inlaid with small geometric mirrors (abhla) that answer shifting room light.',
+    studioNote: 'Relief and mirror only converse once every border settles into balance.',
+    materials: ['Crimson border ground', 'Hand-cut abhla mirrors', 'Fine contour ink'],
     image: {
-      url: artformLippanImg,
-      alt: 'Close-up of Kutch Lippan Kaam sculpted off-white clay coils and inlaid mirrors on terracotta ground',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[2].id,
+      alt: DRIVE_IMAGES.creation[2].alt,
     },
   },
   {
     number: '04',
-    title: 'Rhythmic Pointillist Dot Placement',
+    title: 'Rhythmic Pointillist & Geometric Mapping',
     artForm: 'Dot Mandala',
     description:
-      'Starting from a single central point along faint compass axes, graduated styluses build ring upon ring of raised dots in calibrated colour progressions.',
-    artistNote: 'Symmetry is never rushed—one pause between dots keeps the circle true.',
-    materials: ['Graduated dotting styluses', 'Matte wood panel', 'High-pigment acrylics'],
+      'Starting from a central symmetry axis, steady handwork builds interlacing loops, dots, and radiating petals directly across studio panels and pillars.',
+    studioNote: 'Symmetry is never rushed—one pause between strokes keeps the pattern true.',
+    materials: ['Symmetry grid & chalk lines', 'Fine liner brushes & styluses', 'Matte mineral paints'],
     image: {
-      url: artformDotMandalaImg,
-      alt: 'Concentric acrylic dot pattern built outward in saffron, ivory, and terracotta on charcoal wood',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[3].id,
+      alt: DRIVE_IMAGES.creation[3].alt,
     },
   },
   {
@@ -73,27 +64,25 @@ export const CREATION_STAGES: CreationStage[] = [
     title: 'Layering Brushwork, Impasto & Dry Pastel',
     artForm: 'Canvas & Pastel',
     description:
-      'Underpaintings give way to palette-knife texture in studio canvases or velvety dry chalk strokes on toothy cotton paper, capturing warm afternoon and dawn light.',
-    artistNote: 'Texture holds shadow just as colour holds memory.',
-    materials: ['Linen canvas & cotton rag', 'Oils, palette knives & soft pastels', 'Cold-wax matte seal'],
+      'Quiet tonal studies unfold through velvety dry chalk strokes on toothy paper and layered acrylic brushwork capturing dusk water and light.',
+    studioNote: 'Texture holds shadow just as colour holds memory.',
+    materials: ['Cotton paper & linen canvas', 'Soft pastels & charcoal', 'Studio acrylics'],
     image: {
-      url: artformCanvasImg,
-      alt: 'Textured impasto oil and acrylic brushwork capturing sunlit sandstone arches',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[4].id,
+      alt: DRIVE_IMAGES.creation[4].alt,
     },
   },
   {
     number: '06',
-    title: 'Atmospheric Softening & Guided Making',
-    artForm: 'Pastel & DIY Acrylic',
+    title: 'Bringing Art onto Living Walls',
+    artForm: 'Wall Paintings',
     description:
-      'From final fingertip blending on river pastel studies to assembling pre-sketched DIY acrylic kits, the craft concludes ready for quiet rooms or welcoming new hands.',
-    artistNote: 'The story continues when someone brings the artwork—or brush—into their own home.',
-    materials: ['Pre-sketched cotton panels', 'Curated heritage pigment jars', 'Archival cotton mat'],
+      'On location, sketches scale up onto textured terracotta and lime walls—filling courtyards and living rooms with hand-painted stories.',
+    studioNote: 'The story continues when an artwork becomes part of the wall itself.',
+    materials: ['Exterior & interior mural paints', 'Scale layout sketches', 'Matte protective seal'],
     image: {
-      url: artformDiyAcrylicImg,
-      alt: 'Overhead view of a guided DIY acrylic painting kit with pre-sketched botanical canvas, pigment jars, and wooden brushes',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.creation[5].id,
+      alt: DRIVE_IMAGES.creation[5].alt,
     },
   },
 ];

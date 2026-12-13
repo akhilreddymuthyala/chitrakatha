@@ -5,13 +5,18 @@ import tailwindcss from '@tailwindcss/vite';
 const srcPath = decodeURIComponent(
   new URL('./src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
 );
-const envPort = (
+const nodeEnv = (
   globalThis as { process?: { env?: Record<string, string | undefined> } }
-).process?.env?.PORT;
+).process?.env;
+const envPort = nodeEnv?.PORT;
 const previewPort = envPort ? Number(envPort) : 4173;
+const siteUrl = (nodeEnv?.SITE_URL || nodeEnv?.VITE_SITE_URL || '').trim().replace(/\/+$/, '');
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: {
+    __SITE_URL__: JSON.stringify(siteUrl),
+  },
   resolve: {
     alias: {
       '@': srcPath,

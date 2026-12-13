@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { IllustrativePlaceholder } from '@/components/IllustrativePlaceholder';
+import { DriveImage } from '@/components/DriveImage';
 import type { CreationStage } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { EDITORIAL_EASE, MOTION_TIMING } from '@/lib/motion';
@@ -45,35 +45,35 @@ export const ProcessGallery: React.FC<ProcessGalleryProps> = ({ stages }) => {
     <div className="space-y-10" style={{ overflowAnchor: 'none' }}>
       {/* Documentary Spotlight on Cotton Stock */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start ck-stock border border-card-edge p-6 md:p-8 text-ink">
-        <div className="lg:col-span-7 relative aspect-[16/10] w-full overflow-hidden border border-card-edge bg-paper-2">
-          <motion.div
-            key={currentStage.number}
-            initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.02 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: MOTION_TIMING.text, ease: EDITORIAL_EASE }}
-            className="absolute inset-0 w-full h-full"
-          >
-            {currentStage.image.url ? (
-              <img
-                src={currentStage.image.url}
+        <figure className="lg:col-span-7 space-y-2.5">
+          <div className="relative aspect-[16/10] w-full overflow-hidden border border-card-edge bg-paper-2">
+            <motion.div
+              key={currentStage.number}
+              initial={prefersReducedMotion ? false : { opacity: 0.35, scale: 1.02 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: MOTION_TIMING.text, ease: EDITORIAL_EASE }}
+              className="absolute inset-0 w-full h-full"
+            >
+              <DriveImage
+                driveId={currentStage.image.driveId}
                 alt={currentStage.image.alt}
-                className="w-full h-full object-cover"
+                aspectClass="h-full w-full"
+                sizes="(max-width: 1024px) 100vw, 55vw"
               />
-            ) : (
-              <IllustrativePlaceholder
-                label={`${currentStage.number} ${currentStage.title}`}
-                caption={currentStage.image.alt}
-                aspectClass="aspect-[16/10]"
-              />
-            )}
-          </motion.div>
+            </motion.div>
 
-          <div className="pointer-events-none absolute top-3 left-3 bg-card border border-card-edge px-3 py-1">
-            <span className="text-xs text-ink num">
-              Stage {currentStage.number}, {currentStage.artForm}
-            </span>
+            <div className="pointer-events-none absolute top-3 left-3 bg-card border border-card-edge px-3 py-1 z-10">
+              <span className="text-xs text-ink num">
+                Stage {currentStage.number}, {currentStage.artForm}
+              </span>
+            </div>
           </div>
-        </div>
+
+          <figcaption className="ck-pencil flex items-baseline justify-between gap-4">
+            <span>Plate {currentStage.number}, {currentStage.title}</span>
+            <span>{currentStage.artForm}</span>
+          </figcaption>
+        </figure>
 
         <div className="lg:col-span-5 flex flex-col justify-between gap-5">
           <div className="flex items-center justify-between gap-4 border-b border-rule pb-3">
@@ -85,7 +85,7 @@ export const ProcessGallery: React.FC<ProcessGalleryProps> = ({ stages }) => {
             </span>
           </div>
 
-          <div className="min-h-[18rem] flex flex-col justify-start">
+          <div className="min-h-[16rem] flex flex-col justify-start">
             <motion.div
               key={`copy-${currentStage.number}`}
               initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
@@ -102,7 +102,7 @@ export const ProcessGallery: React.FC<ProcessGalleryProps> = ({ stages }) => {
               </p>
 
               <p className="border-l border-accent pl-4 text-sm text-ink-2">
-                “{currentStage.artistNote}”
+                “{currentStage.studioNote}”
               </p>
 
               <div className="flex flex-wrap gap-2 pt-1">
@@ -161,7 +161,7 @@ export const ProcessGallery: React.FC<ProcessGalleryProps> = ({ stages }) => {
         ref={railRef}
         role="region"
         aria-label="Horizontal creation stage sequence"
-        className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth"
+        className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory scroll-smooth ck-scroll-fade-x"
       >
         {stages.map((stage, idx) => {
           const active = idx === activeIndex;
@@ -177,26 +177,19 @@ export const ProcessGallery: React.FC<ProcessGalleryProps> = ({ stages }) => {
                   : 'border-card-edge hover:border-ink/50'
               }`}
             >
-              <div className="relative aspect-[4/3] overflow-hidden bg-paper-2 border-b border-card-edge">
-                {stage.image.url ? (
-                  <img
-                    src={stage.image.url}
-                    alt={stage.image.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover ck-image-zoom"
-                  />
-                ) : (
-                  <IllustrativePlaceholder
-                    label={stage.title}
-                    caption={stage.artForm}
-                    aspectClass="aspect-[4/3]"
-                  />
-                )}
+              <div className="relative overflow-hidden bg-paper-2 border-b border-card-edge">
+                <DriveImage
+                  driveId={stage.image.driveId}
+                  alt={stage.image.alt}
+                  width={800}
+                  aspectClass="aspect-[4/3]"
+                  sizes="(max-width: 640px) 76vw, 25vw"
+                  imgClassName="ck-image-zoom"
+                />
               </div>
               <div className="p-4 space-y-1.5">
                 <div className="flex items-center justify-between ck-pencil">
-                  <span className="num">Stage {stage.number}</span>
+                  <span className="num">Plate {stage.number}</span>
                   <span>{stage.artForm}</span>
                 </div>
                 <p className="font-display text-lg font-normal text-ink leading-snug">

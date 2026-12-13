@@ -2,37 +2,70 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>CHITRAKATHA: Where Traditions Speak and Stories Live</title>
     <meta
       name="description"
-      content="CHITRAKATHA is an immersive digital cultural exhibition introducing visitors to Indian artistic traditions, the artists behind them, and the stories within every stroke."
+      content="CHITRAKATHA is an immersive digital cultural exhibition showcasing Indian artistic traditions, studio fine art, and spatial craft practices across Kalamkari, Lippan Kaam, Dot Mandala, Canvas, Pastel, Wall Paintings, and DIY Acrylics."
     />
     <meta name="theme-color" content="#EDEBE6" />
     <link rel="icon" type="image/jpeg" href="/logo.jpg" />
     <link rel="apple-touch-icon" href="/logo.jpg" />
     <link rel="canonical" href="/" />
 
+    <!-- Preconnect & Preload Hero plate to optimize LCP -->
+    <link rel="preconnect" href="https://lh3.googleusercontent.com" crossorigin />
+    <link
+      rel="preload"
+      as="image"
+      href="https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w1200"
+      imagesrcset="https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w480 480w, https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w800 800w, https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w1200 1200w, https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w1600 1600w"
+      imagesizes="(max-width: 1024px) 100vw, 50vw"
+      fetchpriority="high"
+    />
+
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="CHITRAKATHA: An Immersive Digital Exhibition of Indian Art, Culture & Stories" />
+    <meta property="og:title" content="CHITRAKATHA: Where Traditions Speak and Stories Live" />
     <meta
       property="og:description"
-      content="Every art has a story. Every story has a soul. Journey through India's artistic traditions and the hands that keep them alive."
+      content="Every art has a story. Every story has a soul. Explore handmade Indian art traditions, artworks, and bespoke commissions."
     />
+    <meta property="og:image" content="https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w1200" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="CHITRAKATHA: Where Traditions Speak and Stories Live" />
+    <meta
+      name="twitter:description"
+      content="Every art has a story. Every story has a soul. Explore handmade Indian art traditions, artworks, and bespoke commissions."
+    />
+    <meta name="twitter:image" content="https://lh3.googleusercontent.com/d/1G3bwg2WhdRCBumzHmKJTz7nlJIc0P4hk=w1200" />
 
     <!-- Atelier Fonts: Sentient (Fontshare) + Hanken Grotesk (Google Fonts) -->
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
     <link
       href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&display=swap"
+        rel="stylesheet"
+      />
+      <link
+        href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
   </head>
   <body>
     <div id="root"></div>

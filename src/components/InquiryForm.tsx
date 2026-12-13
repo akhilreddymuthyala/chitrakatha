@@ -1,365 +1,706 @@
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, MessageCircle, Send } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, Mail, X } from 'lucide-react';
 import { ART_FORMS } from '@/data/artForms';
 import { SITE_CONTACT } from '@/data/siteConfig';
-import { buildWhatsAppInquiryUrl } from '@/lib/whatsapp';
+import {
+  buildEmailInquiryUrl,
+  buildInquiryOutput,
+  buildWhatsAppUrlFromMessage,
+  copyToClipboard,
+  getPreferredInquiryChannel,
+  isDesktopFinePointer,
+  openExternalUrl,
+  openPopupWindow,
+  setPreferredInquiryChannel,
+  type InquiryChannel,
+} from '@/lib/inquiry';
 
-export type InquiryMode = 'general' | 'commission';
+export type InquiryTypeOption =
+  | 'Tabletop painting'
+  | 'Wall painting'
+  | 'Custom order';
 
-export const COMMISSION_DIMENSION_PRESETS = [
-  'Small Study (approx. 12 × 16 in)',
-  'Medium Statement (approx. 20 × 28 in)',
-  'Large Gallery Piece (approx. 30 × 40 in)',
-  'Custom Wall Mural (site dimensions)',
-  'Workshop / Group DIY Kits',
-] as const;
+export const INQUIRY_TYPES: readonly {
+  value: InquiryTypeOption;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { value: 'Tabletop painting', label: 'Tabletop painting', shortLabel: 'Tabletop' },
+  { value: 'Wall painting', label: 'Wall painting', shortLabel: 'Wall' },
+  { value: 'Custom order', label: 'Custom order', shortLabel: 'Custom' },
+];
+
+export const SIZE_OPTIONS = ['A5', 'A4', 'A3', 'A2', 'A1', 'Custom size'] as const;
+export type SizeOption = (typeof SIZE_OPTIONS)[number];
+
+const DEFAULT_ART_FORM = 'Not sure yet';
+
+const WhatsAppGlyph: React.FC<{ size?: number }> = ({ size = 17 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M3 21l1.65-3.8A9 9 0 1 1 21 12a9 9 0 0 1-13.2 7.95L3 21z" />
+    <path d="M9.5 9.2c.2-.5.4-.5.7-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2.1.4-.1.6l-.4.5c-.1.2-.1.3 0 .5.4.7 1.1 1.4 1.8 1.8.2.1.3.1.5 0l.5-.4c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.6.8-.5.2-1.4.3-2.5-.2-1.5-.6-3.2-2.2-4-3.7-.6-1.1-.5-2-.3-2.4z" />
+  </svg>
+);
+
+const InstagramGlyph: React.FC<{ size?: number }> = ({ size = 17 }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.75"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+  </svg>
+);
+
+type ToastState =
+  | {
+      kind: 'instagram';
+      clipboardFailed: boolean;
+      copiedAgain: boolean;
+      text: string;
+    }
+  | {
+      kind: 'whatsapp-blocked';
+      url: string;
+      copiedAgain: boolean;
+      text: string;
+    };
 
 interface InquiryFormProps {
-  contextType: 'artwork' | 'art-form' | 'commission' | 'general';
+  contextType?: 'artwork' | 'art-form' | 'commission' | 'general';
   artworkTitle?: string;
-  artistName?: string;
-  medium?: string;
-  priceInr?: number | null;
   artFormTitle?: string;
   compact?: boolean;
-  allowInquiryMode?: boolean;
-  selectedMode?: InquiryMode;
-  onModeChange?: (mode: InquiryMode) => void;
   preselectedArtForm?: string;
   onArtFormChange?: (artForm: string) => void;
+  preselectedType?: InquiryTypeOption;
+  onTypeChange?: (type: InquiryTypeOption) => void;
+  preselectedSize?: string;
+  onSizeChange?: (size: string) => void;
+  preselectedArtworkTitle?: string;
+  contextChip?: string;
+  onClearContext?: () => void;
 }
 
 /**
- * Atelier letterpress inquiry card on cotton stock with ruled fields.
+ * Unified editorial enquiry card directing conversations into WhatsApp, Instagram, or Email.
+ * No prices, artist attribution, or redundant preview boxes.
  */
 export const InquiryForm: React.FC<InquiryFormProps> = ({
-  contextType,
   artworkTitle,
-  artistName,
-  medium,
-  priceInr,
   artFormTitle,
   compact = false,
-  allowInquiryMode = false,
-  selectedMode,
-  onModeChange,
   preselectedArtForm,
   onArtFormChange,
+  preselectedType,
+  onTypeChange,
+  preselectedSize,
+  onSizeChange,
+  preselectedArtworkTitle,
+  contextChip,
+  onClearContext,
 }) => {
-  const [internalMode, setInternalMode] = useState<InquiryMode>(
-    contextType === 'commission' ? 'commission' : 'general'
+  const baseId = useId();
+  const [inquiryType, setInquiryType] = useState<InquiryTypeOption>(
+    preselectedType || 'Tabletop painting'
   );
-  const mode = selectedMode ?? internalMode;
-  const isCommissionMode = allowInquiryMode ? mode === 'commission' : contextType === 'commission';
-
+  const [size, setSize] = useState<string>(preselectedSize || 'A3');
+  const [wallDimensions, setWallDimensions] = useState('');
   const [selectedArtForm, setSelectedArtForm] = useState<string>(
-    preselectedArtForm || ART_FORMS[0].title
+    preselectedArtForm || artFormTitle || DEFAULT_ART_FORM
   );
-  const [dimensions, setDimensions] = useState<string>(COMMISSION_DIMENSION_PRESETS[1]);
-  const [budget, setBudget] = useState('');
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [contactOpen, setContactOpen] = useState(false);
+
+  const [dismissedChip, setDismissedChip] = useState(false);
+  const incomingArtworkTitle = artworkTitle || preselectedArtworkTitle;
+  const effectiveArtworkTitle = dismissedChip ? undefined : incomingArtworkTitle;
+  const derivedChip =
+    contextChip ||
+    (incomingArtworkTitle ? `Enquiring about: ${incomingArtworkTitle}` : undefined);
+  const visibleChip = dismissedChip ? undefined : derivedChip;
+
   const [message, setMessage] = useState(() => {
-    if (artworkTitle) {
-      return `I would love to learn more about "${artworkTitle}" and inquire about availability or framing.`;
+    if (incomingArtworkTitle) {
+      const formLabel = preselectedArtForm || artFormTitle;
+      return formLabel
+        ? `I'd like to enquire about "${incomingArtworkTitle}" (${formLabel}).`
+        : `I'd like to enquire about "${incomingArtworkTitle}".`;
     }
     if (artFormTitle) {
-      return `I am interested in exploring an original work or custom commission in ${artFormTitle}.`;
+      return `I am interested in a bespoke ${artFormTitle} piece.`;
     }
     return '';
   });
-  const [error, setError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; message?: string }>({});
+  const [preferredChannel, setPreferredChannel] = useState<InquiryChannel>(() =>
+    getPreferredInquiryChannel()
+  );
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const messageInputRef = useRef<HTMLTextAreaElement>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const [prevContextKey, setPrevContextKey] = useState(`${contextChip ?? ''}|${incomingArtworkTitle ?? ''}`);
+  const currentContextKey = `${contextChip ?? ''}|${incomingArtworkTitle ?? ''}`;
+  if (prevContextKey !== currentContextKey) {
+    setPrevContextKey(currentContextKey);
+    setDismissedChip(false);
+  }
+
+  const [prevType, setPrevType] = useState(preselectedType);
+  if (prevType !== preselectedType) {
+    setPrevType(preselectedType);
+    if (preselectedType) {
+      setInquiryType(preselectedType);
+    }
+  }
+
+  const [prevSize, setPrevSize] = useState(preselectedSize);
+  if (prevSize !== preselectedSize) {
+    setPrevSize(preselectedSize);
+    if (preselectedSize) {
+      setSize(preselectedSize);
+    }
+  }
+
+  const [prevArtForm, setPrevArtForm] = useState(preselectedArtForm);
+  if (prevArtForm !== preselectedArtForm) {
+    setPrevArtForm(preselectedArtForm);
     if (preselectedArtForm) {
       setSelectedArtForm(preselectedArtForm);
     }
-  }, [preselectedArtForm]);
+  }
 
-  const handleModeSwitch = (next: InquiryMode) => {
-    setInternalMode(next);
-    onModeChange?.(next);
-    setError(null);
-    setSubmitted(false);
-  };
+  const [prevArtworkTitle, setPrevArtworkTitle] = useState(preselectedArtworkTitle);
+  if (prevArtworkTitle !== preselectedArtworkTitle) {
+    setPrevArtworkTitle(preselectedArtworkTitle);
+    if (preselectedArtworkTitle) {
+      const formLabel = preselectedArtForm ? ` in ${preselectedArtForm}` : '';
+      setMessage(`I'd like to enquire about "${preselectedArtworkTitle}"${formLabel}.`);
+      setFieldErrors((prev) => ({ ...prev, message: undefined }));
+      setToast(null);
+    }
+  }
 
-  const whatsappUrl = buildWhatsAppInquiryUrl({
-    type: contextType === 'artwork' ? 'artwork' : isCommissionMode ? 'commission' : 'general',
-    artworkTitle,
-    artistName,
-    medium,
-    priceInr,
-    artForm: isCommissionMode ? selectedArtForm : artFormTitle,
-    dimensions: isCommissionMode ? dimensions : undefined,
-    budget: isCommissionMode && budget.trim() ? budget.trim() : undefined,
-    senderName: name.trim() || undefined,
-    notes: message.trim() || undefined,
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const isWallType = inquiryType === 'Wall painting';
+  const showArtFormField = !effectiveArtworkTitle;
+
+  const { fullMessage, urlMessage, subject } = buildInquiryOutput({
+    inquiryType,
+    size: isWallType ? undefined : size,
+    artworkTitle: effectiveArtworkTitle,
+    artForm: selectedArtForm !== DEFAULT_ART_FORM ? selectedArtForm : undefined,
+    wallDimensions: isWallType ? wallDimensions : undefined,
+    message,
+    senderName: name,
+    contact: contactOpen || contact.trim() ? contact : undefined,
   });
 
-  const handleSubmit = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!name.trim()) {
-      setError('Please enter your name so our curatorial desk can address you.');
-      return;
-    }
-    if (!contact.trim() || contact.trim().length < 5) {
-      setError('Please provide a valid email address or phone number.');
-      return;
-    }
-    if (!message.trim()) {
-      setError(
-        isCommissionMode
-          ? 'Please describe the inspiration, memory, or space for your commission.'
-          : 'Please include a brief note about your interest.'
-      );
-      return;
-    }
-    setError(null);
-    setSubmitted(true);
+  const scheduleToastClear = (ms = 9000) => {
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), ms);
   };
 
+  const validateRequiredFields = (): boolean => {
+    const errors: { name?: string; message?: string } = {};
+    if (!name.trim()) {
+      errors.name = 'Please add your name';
+    }
+    if (!message.trim()) {
+      errors.message = 'Please add your message';
+    }
+    setFieldErrors(errors);
+
+    if (errors.name) {
+      nameInputRef.current?.focus();
+      return false;
+    }
+    if (errors.message) {
+      messageInputRef.current?.focus();
+      return false;
+    }
+    return true;
+  };
+
+  const handleClearContextChip = () => {
+    setDismissedChip(true);
+    onClearContext?.();
+  };
+
+  const handleWhatsAppSend = () => {
+    if (!validateRequiredFields()) return;
+    const whatsappUrl = buildWhatsAppUrlFromMessage(urlMessage);
+    if (!whatsappUrl) return;
+
+    setPreferredChannel('whatsapp');
+    setPreferredInquiryChannel('whatsapp');
+
+    const opened = openPopupWindow(whatsappUrl);
+    if (!opened) {
+      setToast({
+        kind: 'whatsapp-blocked',
+        url: whatsappUrl,
+        copiedAgain: false,
+        text: fullMessage,
+      });
+      scheduleToastClear(12000);
+    } else {
+      setToast(null);
+    }
+  };
+
+  const handleInstagramSend = async () => {
+    if (!validateRequiredFields()) return;
+
+    setPreferredChannel('instagram');
+    setPreferredInquiryChannel('instagram');
+
+    const copied = await copyToClipboard(fullMessage);
+    openExternalUrl(SITE_CONTACT.instagramDmUrl, true);
+
+    setToast({
+      kind: 'instagram',
+      clipboardFailed: !copied,
+      copiedAgain: false,
+      text: fullMessage,
+    });
+    scheduleToastClear(10000);
+  };
+
+  const handleEmailSend = () => {
+    if (!validateRequiredFields()) return;
+    const finePointer = isDesktopFinePointer();
+    const emailUrl = buildEmailInquiryUrl(subject, urlMessage, finePointer);
+    if (!emailUrl) return;
+
+    setToast(null);
+    openExternalUrl(emailUrl, finePointer);
+  };
+
+  const handleToastCopy = async (text: string) => {
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setToast((prev) => (prev ? { ...prev, copiedAgain: true } : prev));
+    }
+  };
+
+  const whatsappIsPrimary = SITE_CONTACT.hasWhatsApp && preferredChannel !== 'instagram';
+  const instagramIsPrimary = !SITE_CONTACT.hasWhatsApp || preferredChannel === 'instagram';
+
+  const typeGroupLabelId = `${baseId}-type-label`;
+  const sizeId = `${baseId}-size`;
+  const wallId = `${baseId}-wall`;
+  const artFormId = `${baseId}-artform`;
+  const nameId = `${baseId}-name`;
+  const nameErrorId = `${baseId}-name-error`;
+  const contactId = `${baseId}-contact`;
+  const messageId = `${baseId}-message`;
+  const messageErrorId = `${baseId}-message-error`;
+
   return (
-    <div className="ck-stock-framed p-8 md:p-10 space-y-6">
-      <div className="relative z-10 space-y-2 border-b border-ink pb-4">
-        <span className="ck-pencil block">
-          {isCommissionMode ? 'Commission and curatorial desk' : 'Curatorial inquiry'}
-        </span>
+    <div className="ck-stock-framed p-6 sm:p-8 md:p-10 space-y-6">
+      <div className="relative z-10 space-y-3 border-b border-ink pb-4">
         <h3 className="font-display text-2xl md:text-3xl font-light text-ink">
-          {artworkTitle
-            ? 'Inquire about this artwork'
-            : isCommissionMode
-            ? 'Commission a bespoke artwork'
-            : `Inquire about ${artFormTitle || 'Chitrakatha'}`}
+          Tell us what you have in mind
         </h3>
-        <p className="ck-body text-xs">
-          {isCommissionMode
-            ? 'Every custom piece is shaped collaboratively. Share your preferred art form, space, and vision; dimensions and pricing are confirmed directly with the artist.'
-            : 'All acquisitions and inquiries begin with a personal conversation to confirm availability, framing, and timelines.'}
-        </p>
-      </div>
 
-      {allowInquiryMode && (
-        <div
-          role="group"
-          aria-label="Inquiry purpose"
-          className="relative z-10 grid grid-cols-2 border border-rule bg-paper p-1 gap-1 rounded-pill"
-        >
-          {(
-            [
-              { id: 'general', label: 'General & Artwork' },
-              { id: 'commission', label: 'Custom Commission' },
-            ] as const
-          ).map((option) => {
-            const active = mode === option.id;
-            return (
+        {visibleChip && (
+          <div className="pt-0.5">
+            <span className="inline-flex items-center gap-2 rounded-pill border border-ink/30 bg-paper px-3 py-1.5 text-sm text-ink">
+              <span>{visibleChip}</span>
               <button
-                key={option.id}
                 type="button"
-                aria-pressed={active}
-                onClick={() => handleModeSwitch(option.id)}
-                className={`py-2 px-3 text-sm rounded-pill transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-ink text-paper'
-                    : 'text-ink-2 hover:text-ink'
-                }`}
+                onClick={handleClearContextChip}
+                aria-label="Clear enquiry selection"
+                className="inline-flex items-center justify-center w-6 h-6 -mr-1 rounded-full text-ink-2 hover:bg-ink hover:text-paper transition-colors cursor-pointer"
               >
-                {option.label}
+                <X size={14} strokeWidth={1.75} aria-hidden="true" />
               </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* WhatsApp Business Prefilled Action */}
-      <div className="relative z-10 space-y-2">
-        {whatsappUrl ? (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full ck-btn whitespace-nowrap"
-          >
-            <MessageCircle size={16} strokeWidth={1.5} />
-            {isCommissionMode ? 'Send commission brief via WhatsApp' : 'Inquire via WhatsApp Business'}
-          </a>
-        ) : (
-          <div className="border-l border-accent bg-paper/70 p-3.5 text-xs text-ink-2 space-y-1">
-            <div className="flex items-center gap-2 font-medium text-ink">
-              <MessageCircle size={14} className="text-accent shrink-0" />
-              <span>WhatsApp Business inquiry ready</span>
-            </div>
-            <p>
-              Set <code className="text-ink bg-paper-2 px-1">VITE_WHATSAPP_NUMBER</code> in{' '}
-              <code className="text-ink bg-paper-2 px-1">.env.local</code> to activate
-              one-click prefilled WhatsApp messages ({SITE_CONTACT.whatsappDisplayPlaceholder}).
-            </p>
+            </span>
           </div>
         )}
       </div>
 
-      <div className="relative z-10 flex items-center gap-3">
-        <span className="h-px flex-1 bg-rule" />
-        <span className="ck-pencil">
-          {isCommissionMode ? 'Or complete your commission brief' : 'Or send a curatorial note'}
-        </span>
-        <span className="h-px flex-1 bg-rule" />
-      </div>
-
-      {submitted ? (
-        <div
-          role="status"
-          className="relative z-10 border border-rule bg-paper p-5 space-y-2 text-sm text-ink-2"
-        >
-          <div className="flex items-center gap-2 text-accent font-medium">
-            <CheckCircle2 size={17} />
-            <span>
-              {isCommissionMode
-                ? `Commission brief prepared for ${name}`
-                : `Inquiry prepared for ${name}`}
-            </span>
-          </div>
-          <p className="text-xs leading-relaxed">
-            {isCommissionMode ? (
-              <>
-                Your <strong className="text-ink">{selectedArtForm}</strong> brief ({dimensions})
-                has been recorded locally for this preview session.{' '}
-              </>
-            ) : (
-              'Your note has been recorded locally for this preview session. '
-            )}
-            Connect a backend endpoint or email relay to deliver inquiries directly to{' '}
-            <span className="text-ink font-medium">{SITE_CONTACT.emailPlaceholder}</span>.
-          </p>
-          <button
-            type="button"
-            onClick={() => setSubmitted(false)}
-            className="ck-link-slate text-sm pt-1 cursor-pointer"
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (SITE_CONTACT.hasWhatsApp && preferredChannel !== 'instagram') {
+            handleWhatsAppSend();
+          } else {
+            void handleInstagramSend();
+          }
+        }}
+        className="relative z-10 space-y-5"
+        noValidate
+      >
+        {/* What are you looking for? 3-option segmented control */}
+        <div className="space-y-2">
+          <span id={typeGroupLabelId} className="block text-sm font-medium text-ink">
+            What are you looking for?
+          </span>
+          <div
+            role="group"
+            aria-labelledby={typeGroupLabelId}
+            className="grid grid-cols-3 border border-rule bg-paper p-1 gap-1 rounded-pill"
           >
-            Edit inquiry
-          </button>
+            {INQUIRY_TYPES.map((option) => {
+              const active = inquiryType === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    setInquiryType(option.value);
+                    onTypeChange?.(option.value);
+                  }}
+                  className={`min-h-[44px] w-full px-2 sm:px-3 py-2 text-[14px] sm:text-[15px] font-medium rounded-pill transition-colors cursor-pointer text-center ${
+                    active ? 'bg-ink text-paper' : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  <span className="min-[380px]:hidden">{option.shortLabel}</span>
+                  <span className="hidden min-[380px]:inline">{option.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="relative z-10 space-y-5" noValidate>
-          {isCommissionMode && (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <label className="block space-y-1">
-                  <span className="ck-meta text-xs text-ink block">
-                    Select art form *
-                  </span>
-                  <select
-                    value={selectedArtForm}
-                    onChange={(e) => {
-                      setSelectedArtForm(e.target.value);
-                      onArtFormChange?.(e.target.value);
-                    }}
-                    className="ck-input-ruled"
-                  >
-                    {ART_FORMS.map((af) => (
-                      <option key={af.id} value={af.title}>
-                        {af.number} {af.title}
-                      </option>
-                    ))}
-                  </select>
-                </label>
 
-                <label className="block space-y-1">
-                  <span className="ck-meta text-xs text-ink block">
-                    Approximate dimensions
-                  </span>
-                  <select
-                    value={dimensions}
-                    onChange={(e) => setDimensions(e.target.value)}
-                    className="ck-input-ruled"
-                  >
-                    {COMMISSION_DIMENSION_PRESETS.map((dim) => (
-                      <option key={dim} value={dim}>
-                        {dim}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <label className="block space-y-1">
-                <span className="ck-meta text-xs text-ink block">
-                  Indicative budget in INR (optional)
-                </span>
-                <input
-                  type="text"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  placeholder="e.g. ₹15,000 – ₹30,000 (final quote confirmed with artist)"
-                  className="ck-input-ruled"
-                />
+        {/* Conditional row + optional Art form row */}
+        <div
+          className={`grid grid-cols-1 ${
+            showArtFormField && !compact ? 'sm:grid-cols-2' : ''
+          } gap-5`}
+        >
+          {isWallType ? (
+            <div className="space-y-1.5">
+              <label htmlFor={wallId} className="block text-sm font-medium text-ink">
+                Wall size or location (optional)
               </label>
-            </>
+              <input
+                id={wallId}
+                type="text"
+                value={wallDimensions}
+                onChange={(e) => setWallDimensions(e.target.value)}
+                placeholder="e.g. 10 × 8 ft living room wall"
+                className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
+              />
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <label htmlFor={sizeId} className="block text-sm font-medium text-ink">
+                Size
+              </label>
+              <select
+                id={sizeId}
+                value={size}
+                onChange={(e) => {
+                  setSize(e.target.value);
+                  onSizeChange?.(e.target.value);
+                }}
+                className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
+              >
+                {SIZE_OPTIONS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            </div>
           )}
 
-          <div className={`grid grid-cols-1 ${compact ? '' : 'sm:grid-cols-2'} gap-5`}>
-            <label className="block space-y-1">
-              <span className="ck-meta text-xs text-ink block">
-                Your name *
-              </span>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Ananya Rao"
-                required
-                className="ck-input-ruled"
-              />
-            </label>
+          {showArtFormField && (
+            <div className="space-y-1.5">
+              <label htmlFor={artFormId} className="block text-sm font-medium text-ink">
+                Art form (optional)
+              </label>
+              <select
+                id={artFormId}
+                value={selectedArtForm}
+                onChange={(e) => {
+                  setSelectedArtForm(e.target.value);
+                  onArtFormChange?.(e.target.value);
+                }}
+                className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
+              >
+                <option value={DEFAULT_ART_FORM}>{DEFAULT_ART_FORM}</option>
+                {ART_FORMS.map((af) => (
+                  <option key={af.id} value={af.title}>
+                    {af.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
 
-            <label className="block space-y-1">
-              <span className="ck-meta text-xs text-ink block">
-                Email or phone *
-              </span>
-              <input
-                type="text"
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                placeholder="you@example.com / +91..."
-                required
-                className="ck-input-ruled"
-              />
-            </label>
-          </div>
-
-          <label className="block space-y-1">
-            <span className="ck-meta text-xs text-ink block">
-              {isCommissionMode ? 'Describe your inspiration and space *' : 'Your message *'}
-            </span>
-            <textarea
-              rows={compact ? 3 : 4}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={
-                isCommissionMode
-                  ? 'Tell us about the wall or room, colours you gravitate toward, or a memory you would like translated into art...'
-                  : 'Share a question about an artwork, tradition, or exhibition...'
-              }
-              required
-              className="ck-input-ruled resize-y"
-            />
+        {/* Your name (required) */}
+        <div className="space-y-1.5">
+          <label htmlFor={nameId} className="block text-sm font-medium text-ink">
+            Your name
           </label>
-
-          {error && (
-            <p role="alert" className="text-xs text-error font-medium">
-              {error}
+          <input
+            ref={nameInputRef}
+            id={nameId}
+            type="text"
+            autoComplete="name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (fieldErrors.name && e.target.value.trim()) {
+                setFieldErrors((prev) => ({ ...prev, name: undefined }));
+              }
+            }}
+            placeholder="Your full name"
+            required
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? nameErrorId : undefined}
+            className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
+          />
+          {fieldErrors.name && (
+            <p
+              id={nameErrorId}
+              role="alert"
+              aria-live="polite"
+              className="text-sm text-error font-medium pt-1"
+            >
+              {fieldErrors.name}
             </p>
           )}
+        </div>
 
-          <button
-            type="submit"
-            className="w-full ck-btn whitespace-nowrap"
+        {/* Your message (required) */}
+        <div className="space-y-1.5">
+          <label htmlFor={messageId} className="block text-sm font-medium text-ink">
+            Your message
+          </label>
+          <textarea
+            ref={messageInputRef}
+            id={messageId}
+            rows={4}
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              if (fieldErrors.message && e.target.value.trim()) {
+                setFieldErrors((prev) => ({ ...prev, message: undefined }));
+              }
+            }}
+            placeholder="e.g. I'd love an A3 painting of a peacock for my living room."
+            required
+            aria-invalid={Boolean(fieldErrors.message)}
+            aria-describedby={fieldErrors.message ? messageErrorId : undefined}
+            className="ck-input-ruled resize-y text-base sm:text-[15px]"
+          />
+          {fieldErrors.message && (
+            <p
+              id={messageErrorId}
+              role="alert"
+              aria-live="polite"
+              className="text-sm text-error font-medium pt-1"
+            >
+              {fieldErrors.message}
+            </p>
+          )}
+        </div>
+
+        {/* Collapsed Email or phone (optional) */}
+        <div>
+          {contactOpen ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor={contactId} className="block text-sm font-medium text-ink">
+                  Email or phone (optional)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContact('');
+                    setContactOpen(false);
+                  }}
+                  className="text-sm text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer"
+                >
+                  Remove
+                </button>
+              </div>
+              <input
+                id={contactId}
+                type="text"
+                inputMode="email"
+                autoComplete="email"
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="Email address or +91 98..."
+                className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setContactOpen(true)}
+              className="inline-flex items-center min-h-[44px] text-sm text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer"
+            >
+              + Add email or phone (optional)
+            </button>
+          )}
+        </div>
+
+        {/* Action Buttons + Email Fallback */}
+        <div className="space-y-3 pt-1">
+          <div
+            className={`grid grid-cols-1 ${
+              SITE_CONTACT.hasWhatsApp ? 'sm:grid-cols-2' : ''
+            } gap-3`}
           >
-            <Send size={14} strokeWidth={1.5} />
-            {isCommissionMode ? 'Submit commission inquiry' : 'Submit inquiry note'}
-          </button>
-        </form>
-      )}
+            {SITE_CONTACT.hasWhatsApp && (
+              <button
+                type="button"
+                onClick={handleWhatsAppSend}
+                className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-pill border border-ink font-medium text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
+                  whatsappIsPrimary
+                    ? 'bg-ink text-paper hover:bg-ink/90'
+                    : 'bg-paper text-ink hover:bg-paper-2'
+                }`}
+              >
+                <WhatsAppGlyph size={18} />
+                <span>Send on WhatsApp</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleInstagramSend}
+              className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 rounded-pill border border-ink font-medium text-[15px] whitespace-nowrap transition-colors cursor-pointer ${
+                instagramIsPrimary
+                  ? 'bg-ink text-paper hover:bg-ink/90'
+                  : 'bg-paper text-ink hover:bg-paper-2'
+              }`}
+            >
+              <InstagramGlyph size={18} />
+              <span>Message on Instagram</span>
+            </button>
+          </div>
+
+          {SITE_CONTACT.hasEmail && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={handleEmailSend}
+                className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 text-sm text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer"
+              >
+                <Mail size={15} strokeWidth={1.5} aria-hidden="true" />
+                <span>Prefer email? Send by email</span>
+              </button>
+            </div>
+          )}
+
+          {/* Contextual Toast Feedback */}
+          {toast && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="border border-rule bg-paper px-4 py-3 text-[15px] text-ink space-y-2.5 shadow-sm"
+            >
+              {toast.kind === 'instagram' ? (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p>
+                      {toast.clipboardFailed
+                        ? 'Copy the message below, paste it in the Instagram chat, and press send.'
+                        : 'Message copied. Paste it in the chat and press send.'}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleToastCopy(toast.text)}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer shrink-0 min-h-[36px]"
+                    >
+                      {toast.copiedAgain ? (
+                        <>
+                          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
+                          <span>Copy again</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {toast.clipboardFailed && (
+                    <pre className="whitespace-pre-wrap break-words font-sans text-sm text-ink-2 bg-paper-2 p-3 border border-rule">
+                      {toast.text}
+                    </pre>
+                  )}
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p>WhatsApp popup was blocked by your browser.</p>
+                  <div className="flex flex-wrap items-center gap-4">
+                    <a
+                      href={toast.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sm font-medium text-ink underline underline-offset-4 hover:text-accent"
+                    >
+                      <span>Open WhatsApp</span>
+                      <ExternalLink size={14} strokeWidth={1.5} aria-hidden="true" />
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleToastCopy(toast.text)}
+                      className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline underline-offset-4 hover:text-accent cursor-pointer"
+                    >
+                      {toast.copiedAgain ? (
+                        <>
+                          <Check size={14} strokeWidth={1.75} aria-hidden="true" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy size={14} strokeWidth={1.5} aria-hidden="true" />
+                          <span>Copy message</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          <p className="text-sm text-muted text-center leading-relaxed">
+            Opens the app with your message ready. Nothing is sent until you press send there.
+          </p>
+        </div>
+      </form>
     </div>
   );
 };

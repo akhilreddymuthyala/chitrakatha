@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
 
 const ArtFormPage = lazy(() =>
@@ -7,9 +8,6 @@ const ArtFormPage = lazy(() =>
 );
 const ArtworkPage = lazy(() =>
   import('@/pages/ArtworkPage').then((m) => ({ default: m.ArtworkPage }))
-);
-const ArtistPage = lazy(() =>
-  import('@/pages/ArtistPage').then((m) => ({ default: m.ArtistPage }))
 );
 const NotFoundPage = lazy(() =>
   import('@/pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage }))
@@ -27,6 +25,21 @@ function ScrollToTop() {
   return null;
 }
 
+function ErrorBoundaryProbe() {
+  if (typeof window !== 'undefined') {
+    let shouldThrow = false;
+    try {
+      shouldThrow = window.sessionStorage.getItem('ck:test-error-boundary') === '1';
+    } catch {
+      // Ignore storage access errors
+    }
+    if (shouldThrow) {
+      throw new Error('Simulated render failure for ErrorBoundary test');
+    }
+  }
+  return null;
+}
+
 const RouteFallback = () => (
   <div
     className="min-h-screen bg-parchment text-charcoal flex items-center justify-center"
@@ -38,18 +51,22 @@ const RouteFallback = () => (
 
 export function App() {
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/art-forms/:slug" element={<ArtFormPage />} />
-          <Route path="/artworks/:slug" element={<ArtworkPage />} />
-          <Route path="/artists/:slug" element={<ArtistPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </Suspense>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <ErrorBoundaryProbe />
+      <BrowserRouter>
+        <ScrollToTop />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/art-forms/:slug" element={<ArtFormPage />} />
+            <Route path="/artworks/:slug" element={<ArtworkPage />} />
+            <Route path="/artists" element={<Navigate to="/" replace />} />
+            <Route path="/artists/*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
 
