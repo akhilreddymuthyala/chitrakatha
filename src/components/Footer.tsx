@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import chitrakathaLogo from '@/assets/images/chitrakatha-logo.jpg';
-import { BRAND, BRAND_MEDIA, NAV_ITEMS, SITE_CONTACT } from '@/data/siteConfig';
+import { DriveImage } from '@/components/DriveImage';
+import { BRAND_MEDIA, NAV_ITEMS, SITE_CONTACT } from '@/data/siteConfig';
+import { scrollToTarget } from '@/lib/navigation';
 import { buildWhatsAppInquiryUrl } from '@/lib/whatsapp';
-import { HeritageDivider } from './HeritageDivider';
 
 /**
- * Minimal, editorial museum colophon footer.
+ * Atelier colophon block footer.
+ * Deep umber ink on warm paper-2 stock, hairline rules, Sentient wordmark.
  */
 export const Footer: React.FC = () => {
   const location = useLocation();
@@ -16,55 +17,56 @@ export const Footer: React.FC = () => {
 
   const handleLinkClick = (event: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
     if (isHome) {
-      const target = document.getElementById(sectionId);
-      if (target) {
-        event.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth' });
-      }
+      event.preventDefault();
+      scrollToTarget(sectionId);
     } else {
       event.preventDefault();
-      navigate(`/#${sectionId}`);
+      navigate(sectionId === 'home' ? '/' : `/#${sectionId}`);
     }
   };
 
   return (
-    <footer className="bg-ivory border-t border-ochre/40 text-charcoal">
-      <div className="ck-container py-14 md:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8 items-start">
+    <footer className="bg-paper-2 border-t border-rule text-ink">
+      <div className="ck-container pt-10 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Brand Colophon */}
-          <div className="md:col-span-5 space-y-4">
-            <Link to="/" className="inline-flex items-center gap-4">
-              <img
-                src={BRAND_MEDIA.logoUrl}
-                alt="Chitrakatha emblem"
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  if (e.currentTarget.src !== chitrakathaLogo) {
-                    e.currentTarget.src = chitrakathaLogo;
-                  }
+          <div className="md:col-span-5">
+            <Link
+              to="/"
+              onClick={(e) => handleLinkClick(e, 'home')}
+              className="inline-flex items-center gap-3.5"
+            >
+              <DriveImage
+                driveId={BRAND_MEDIA.logoId}
+                alt="Chitrakatha logo"
+                width={160}
+                height={160}
+                sizes="56px"
+                priority="hero"
+                fallbackMonogram="C"
+                style={{
+                  boxShadow:
+                    '0 0 0 1px var(--color-rule), 0 2px 6px oklch(20% 0.02 55 / 0.12)',
                 }}
-                className="w-16 h-16 md:w-20 md:h-20 rounded-full object-cover border border-ochre/70 shadow-sm shrink-0"
+                className="w-12 h-12 md:w-14 md:h-14 rounded-full overflow-hidden shrink-0"
+                imgClassName="scale-[1.06]"
               />
-              <span className="font-serif text-2xl md:text-3xl tracking-[0.18em] font-semibold text-indigo-deep">
-                {BRAND.name}
+              <span className="font-display text-2xl md:text-3xl font-light text-ink">
+                Chitrakatha
               </span>
             </Link>
-            <p className="font-serif italic text-xl text-charcoal/90 leading-snug max-w-md">
-              “{BRAND.footerStatement}”
-            </p>
-            <p className="ck-meta text-madder">{BRAND.tagline}</p>
           </div>
 
           {/* Exhibition Rooms Navigation */}
           <div className="md:col-span-4 space-y-3">
-            <p className="ck-meta text-ochre-dark">Exhibition Vedikas</p>
-            <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5">
+            <p className="ck-meta text-ink">Exhibition rooms</p>
+            <ul className="grid grid-cols-2 gap-x-6 gap-y-2.5 ck-ruled pt-3">
               {NAV_ITEMS.map((item) => (
-                <li key={item.id}>
+                <li key={item.id} className="border-t-0">
                   <a
                     href={isHome ? item.href : `/${item.href}`}
                     onClick={(e) => handleLinkClick(e, item.id)}
-                    className="ck-link-editorial text-sm text-indigo hover:text-madder"
+                    className="ck-link-editorial text-sm text-ink-2 hover:text-accent"
                   >
                     {item.label}
                   </a>
@@ -73,65 +75,58 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Studio Inquiry Placeholders */}
+          {/* Curatorial Desk */}
           <div className="md:col-span-3 space-y-3">
-            <p className="ck-meta text-ochre-dark">Curatorial Desk</p>
-            <div className="space-y-3 text-sm text-warm-brown">
-              <p>
-                <span className="block text-[11px] uppercase tracking-[0.14em] text-indigo/80">
-                  Email (Placeholder)
-                </span>
-                <a
-                  href={`mailto:${SITE_CONTACT.emailPlaceholder}`}
-                  className="ck-link-editorial text-indigo hover:text-madder"
-                >
-                  {SITE_CONTACT.emailPlaceholder}
-                </a>
-              </p>
-              <p>
-                <span className="block text-[11px] uppercase tracking-[0.14em] text-indigo/80">
-                  WhatsApp
-                </span>
-                {whatsappUrl ? (
+            <p className="ck-meta text-ink">Curatorial desk</p>
+            <div className="ck-ruled pt-3 space-y-3 text-sm text-ink-2">
+              {whatsappUrl && (
+                <div className="border-t-0">
+                  <span className="block ck-meta text-xs">WhatsApp</span>
                   <a
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="ck-link-editorial text-indigo hover:text-madder"
+                    className="ck-link-editorial text-ink hover:text-accent"
                   >
                     Connect on WhatsApp
                   </a>
-                ) : (
-                  <span className="text-xs text-warm-brown">
-                    {SITE_CONTACT.whatsappDisplayPlaceholder}
-                  </span>
-                )}
-              </p>
-              <p>
-                <span className="block text-[11px] uppercase tracking-[0.14em] text-indigo/80">
-                  Instagram (Placeholder)
-                </span>
+                </div>
+              )}
+              <div className={whatsappUrl ? 'pt-3' : 'border-t-0'}>
+                <span className="block ck-meta text-xs">Instagram</span>
                 <a
                   href={SITE_CONTACT.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="ck-link-editorial text-indigo hover:text-madder"
+                  className="ck-link-editorial text-ink hover:text-accent"
                 >
-                  {SITE_CONTACT.instagramHandlePlaceholder}
+                  {SITE_CONTACT.instagramHandle}
                 </a>
-              </p>
+              </div>
+              {SITE_CONTACT.hasEmail && (
+                <div className="pt-3">
+                  <span className="block ck-meta text-xs">Email</span>
+                  <a
+                    href={`mailto:${SITE_CONTACT.contactEmail}`}
+                    className="ck-link-editorial text-ink hover:text-accent break-all"
+                  >
+                    {SITE_CONTACT.contactEmail}
+                  </a>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        <HeritageDivider variant="floral" className="my-10" />
-
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-warm-brown">
-          <p>
-            © {new Date().getFullYear()} {BRAND.name} ({BRAND.pronunciation}). Digital Cultural Exhibition.
+        <div className="mt-8 pt-5 border-t border-rule space-y-1 text-center">
+          <p className="font-display italic text-base text-ink-2">
+            Made with love, just for you!
           </p>
-          <p className="font-serif italic text-sm text-warm-brown">
-            {BRAND.philosophy}
+          <p
+            data-testid="names-line"
+            className="font-display italic text-[13px] tracking-[0.04em] text-muted"
+          >
+            Sindhu &amp; Bhavya
           </p>
         </div>
       </div>

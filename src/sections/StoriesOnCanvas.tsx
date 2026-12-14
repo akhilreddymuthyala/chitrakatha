@@ -1,64 +1,53 @@
-import React from 'react';
-import { ArtistCard } from '@/components/ArtistCard';
+import React, { useEffect, useState } from 'react';
 import { ArtworkGallery } from '@/components/ArtworkGallery';
-import { HeritageDivider } from '@/components/HeritageDivider';
 import { SectionReveal } from '@/components/MotionPrimitives';
 import { SectionHeading } from '@/components/SectionHeading';
-import { ARTISTS } from '@/data/artists';
+import type { Artwork } from '@/data/types';
+
+interface StoriesOnCanvasProps {
+  onEnquireArtwork?: (artwork: Artwork) => void;
+}
 
 /**
- * SECTION 04 — STORIES ON CANVAS ("Discover the Art. Feel the Story.")
- * Main editorial artwork discovery gallery with physics-based hanging Picture Rail
- * paired with artist discovery profiles.
+ * SECTION 04: STORIES ON CANVAS
+ * Interactive Picture Rail gallery showcasing studio works and custom wall paintings.
  */
-export const StoriesOnCanvas: React.FC = () => {
+export const StoriesOnCanvas: React.FC<StoriesOnCanvasProps> = ({ onEnquireArtwork }) => {
+  const [isTouchPrimary, setIsTouchPrimary] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const update = () => setIsTouchPrimary(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+
   return (
     <section
       id="gallery"
       aria-labelledby="gallery-heading"
-      className="ck-section bg-parchment border-b border-[rgba(173,138,80,0.28)]"
+      className="ck-section bg-paper border-b border-rule"
     >
-      <div className="space-y-12">
+      <div className="space-y-8 md:space-y-10">
         <div className="ck-container">
           <SectionReveal>
             <div id="gallery-heading">
               <SectionHeading
                 roomNumber="04"
-                eyebrow="Stories on Canvas"
-                title="Discover the Art. Feel the Story."
-                subtitle="Browse illustrative works suspended along our interactive exhibition rail. Hover, slide, or lift any framed piece to read its backstory, gallery label, and inquiry details."
+                title="Discover the art. Feel the story."
+                subtitle={
+                  isTouchPrimary
+                    ? 'Slide along the rail and tap a frame to view.'
+                    : 'Hover a frame, drag the rail, click to view.'
+                }
               />
             </div>
           </SectionReveal>
         </div>
 
-        <ArtworkGallery />
-
-        <div className="ck-container space-y-12">
-          <HeritageDivider variant="mandala" label="Artists & Collectives" />
-
-          {/* Artist Discovery Grid */}
-          <div className="space-y-8">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div>
-                <span className="ck-meta text-madder block">Discover the Hands</span>
-                <h3 className="font-serif text-3xl md:text-4xl text-indigo-deep mt-1">
-                  Artists &amp; Studio Profiles
-                </h3>
-              </div>
-              <p className="font-sans text-xs text-charcoal max-w-md">
-                Profiles below are clearly labelled illustrative samples demonstrating how artist
-                voices and disciplines are presented across Chitrakatha.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {ARTISTS.map((artist) => (
-                <ArtistCard key={artist.id} artist={artist} />
-              ))}
-            </div>
-          </div>
-        </div>
+        <ArtworkGallery onEnquireArtwork={onEnquireArtwork} />
       </div>
     </section>
   );

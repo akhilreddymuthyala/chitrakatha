@@ -2,7 +2,7 @@ import React from 'react';
 
 interface SectionHeadingProps {
   roomNumber?: string;
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   align?: 'left' | 'center';
@@ -10,12 +10,12 @@ interface SectionHeadingProps {
 }
 
 /**
- * Museum editorial heading with exhibition room number, archival metadata label,
- * and Cormorant Garamond display title.
+ * Atelier editorial section head:
+ * Sentient 300 display title with optional pencilled room index and Hanken Grotesk lead line.
+ * No uppercase eyebrows above headings.
  */
 export const SectionHeading: React.FC<SectionHeadingProps> = ({
   roomNumber,
-  eyebrow,
   title,
   subtitle,
   align = 'left',
@@ -24,21 +24,18 @@ export const SectionHeading: React.FC<SectionHeadingProps> = ({
   const alignment = align === 'center' ? 'text-center mx-auto items-center' : 'text-left items-start';
 
   return (
-    <header className={`flex flex-col gap-3 max-w-3xl ${alignment} ${className}`}>
-      <div className="flex items-center gap-3">
+    <header className={`flex flex-col gap-4 max-w-4xl ${alignment} ${className}`}>
+      <div className="flex items-baseline gap-4 flex-wrap">
+        <h2 className="ck-heading-section text-ink">{title}</h2>
         {roomNumber && (
-          <span className="ck-meta text-madder font-semibold tracking-[0.22em]">
+          <span className="ck-pencil num shrink-0">
             Vedika {roomNumber}
           </span>
         )}
-        {roomNumber && <span className="h-px w-6 bg-ochre" aria-hidden="true" />}
-        <span className="ck-meta text-madder">{eyebrow}</span>
       </div>
 
-      <h2 className="ck-heading-section text-indigo-deep">{title}</h2>
-
       {subtitle && (
-        <p className="ck-body max-w-2xl mt-1">{subtitle}</p>
+        <p className="ck-body-lead text-ink-2 max-w-2xl">{subtitle}</p>
       )}
     </header>
   );

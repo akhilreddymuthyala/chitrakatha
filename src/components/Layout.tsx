@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Navbar } from './Navbar';
 import { Footer } from './Footer';
+import { MobileActionBar } from './MobileActionBar';
 import { ScrollProgress } from './ScrollProgress';
 
 interface LayoutProps {
@@ -9,28 +10,33 @@ interface LayoutProps {
 }
 
 /**
- * Global museum exhibition shell:
- * skip-to-content accessibility link, subtle handmade paper grain,
- * scroll progress hairline, sticky editorial navbar, main landmark, and footer.
+ * Global Atelier exhibition shell:
+ * skip-to-content accessibility link, luminous limewash air,
+ * scroll hairline, edge-aligned navbar, main landmark, mobile action bar, and colophon footer.
  */
 export const Layout: React.FC<LayoutProps> = ({ children, overHero = false }) => {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
   return (
-    <div className="relative min-h-screen flex flex-col bg-parchment text-charcoal">
+    <div className="ck-air relative min-h-screen flex flex-col bg-paper text-ink-2">
       <a href="#main-content" className="ck-skip-link">
         Skip to exhibition content
       </a>
 
-      {/* Low-opacity non-blocking handmade paper texture */}
-      <div className="ck-paper-grain" aria-hidden="true" />
-
       <ScrollProgress />
-      <Navbar overHero={overHero} />
+      <Navbar overHero={overHero} onMobileOpenChange={setDrawerOpen} />
 
-      <main id="main-content" className="flex-1">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 outline-none"
+        style={{ paddingTop: 'var(--header-h, 84px)' }}
+      >
         {children}
       </main>
 
       <Footer />
+      <MobileActionBar drawerOpen={drawerOpen} />
     </div>
   );
 };

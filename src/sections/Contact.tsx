@@ -1,198 +1,165 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Instagram, Mail, MessageCircle } from 'lucide-react';
-import { InquiryForm, type InquiryMode } from '@/components/InquiryForm';
+import React from 'react';
+import { ArrowUpRight, Instagram, Mail, MessageCircle } from 'lucide-react';
+import { InquiryForm, type InquiryTypeOption } from '@/components/InquiryForm';
 import { SectionReveal } from '@/components/MotionPrimitives';
 import { SectionHeading } from '@/components/SectionHeading';
-import { ART_FORMS } from '@/data/artForms';
 import { SITE_CONTACT } from '@/data/siteConfig';
 import { buildWhatsAppInquiryUrl } from '@/lib/whatsapp';
 
 interface ContactProps {
-  inquiryMode?: InquiryMode;
-  onInquiryModeChange?: (mode: InquiryMode) => void;
   commissionArtForm?: string;
   onCommissionArtFormChange?: (artForm: string) => void;
+  inquiryType?: InquiryTypeOption;
+  onInquiryTypeChange?: (type: InquiryTypeOption) => void;
+  inquirySize?: string;
+  onInquirySizeChange?: (size: string) => void;
+  inquiryArtworkTitle?: string;
+  inquiryContextChip?: string;
+  onClearInquiryContext?: () => void;
 }
 
 /**
- * SECTION 07 — CONTACT ("Every Story Begins With a Conversation.")
- * Light ivory unified desk panels with Madder Crimson accent lines,
- * dark Indigo Blue serif headings, crisp charcoal sans-serif copy,
- * and the consolidated Inquiry Form.
+ * SECTION 07: CONTACT
+ * Two-column simplified contact section: narrow sticky "Reach us directly" card on the left,
+ * wide single InquiryForm card on the right (form-first on mobile).
  */
 export const Contact: React.FC<ContactProps> = ({
-  inquiryMode,
-  onInquiryModeChange,
-  commissionArtForm = ART_FORMS[0].title,
+  commissionArtForm,
   onCommissionArtFormChange,
+  inquiryType,
+  onInquiryTypeChange,
+  inquirySize,
+  onInquirySizeChange,
+  inquiryArtworkTitle,
+  inquiryContextChip,
+  onClearInquiryContext,
 }) => {
-  const [newsletterEmail, setNewsletterEmail] = useState('');
-  const [newsletterDone, setNewsletterDone] = useState(false);
-  const [newsletterError, setNewsletterError] = useState<string | null>(null);
-
   const whatsappUrl = buildWhatsAppInquiryUrl({ type: 'general' });
-
-  const handleNewsletter = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!newsletterEmail.includes('@') || newsletterEmail.trim().length < 5) {
-      setNewsletterError('Please enter a valid email address.');
-      return;
-    }
-    setNewsletterError(null);
-    setNewsletterDone(true);
-  };
 
   return (
     <section
       id="contact"
       aria-labelledby="contact-heading"
-      className="ck-section bg-cream"
+      className="ck-section bg-paper-2"
     >
-      <div className="ck-container space-y-14">
+      <div className="ck-container space-y-8 md:space-y-10">
         <SectionReveal>
           <div id="contact-heading">
             <SectionHeading
               roomNumber="07"
-              eyebrow="Contact"
-              title="Every Story Begins With a Conversation."
-              subtitle="Whether you are drawn to an artwork, curious about an artistic tradition, or considering a bespoke commission for your space, reach us through one unified desk below."
+              title="Every story begins with a conversation."
+              subtitle="Tell us what you have in mind."
             />
           </div>
         </SectionReveal>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Left: Unified Desk Information on soft ivory with Madder Crimson accent lines */}
-          <div className="lg:col-span-5 space-y-8">
-            <div className="bg-ivory/85 text-charcoal border border-ochre/45 border-t-4 border-t-madder p-7 space-y-6">
-              <div className="flex items-center justify-between gap-3 border-b border-madder/60 pb-3">
-                <span className="ck-meta text-madder">Unified Desk Channels</span>
-                <span className="h-px w-10 bg-madder" aria-hidden="true" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left on desktop (narrow, sticky), Second on mobile: Reach us directly */}
+          <div className="order-2 lg:order-1 lg:col-span-4 lg:sticky lg:top-28">
+            <div className="ck-stock p-6 sm:p-7 md:p-8 space-y-5">
+              <div className="border-b border-ink pb-3">
+                <h3 className="font-display text-2xl font-normal text-ink">
+                  Reach us directly
+                </h3>
               </div>
 
-              <div className="space-y-5 text-sm divide-y divide-madder/35">
-                <div className="flex items-start gap-3.5 pt-1">
-                  <Mail size={17} className="text-madder shrink-0 mt-0.5" strokeWidth={1.6} />
-                  <div>
-                    <p className="ck-meta text-[10px] text-madder">Email Placeholder</p>
-                    <a
-                      href={`mailto:${SITE_CONTACT.emailPlaceholder}`}
-                      className="ck-link-editorial text-charcoal hover:text-madder mt-0.5"
-                    >
-                      {SITE_CONTACT.emailPlaceholder}
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 pt-4">
-                  <MessageCircle
-                    size={17}
-                    className="text-madder shrink-0 mt-0.5"
-                    strokeWidth={1.6}
-                  />
-                  <div>
-                    <p className="ck-meta text-[10px] text-madder">WhatsApp Business</p>
-                    {whatsappUrl ? (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="ck-link-editorial text-charcoal hover:text-madder mt-0.5"
-                      >
-                        Message Studio on WhatsApp
-                      </a>
-                    ) : (
-                      <p className="font-sans text-xs text-charcoal mt-0.5">
-                        {SITE_CONTACT.whatsappDisplayPlaceholder}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3.5 pt-4">
-                  <Instagram
-                    size={17}
-                    className="text-madder shrink-0 mt-0.5"
-                    strokeWidth={1.6}
-                  />
-                  <div>
-                    <p className="ck-meta text-[10px] text-madder">Instagram Placeholder</p>
-                    <a
-                      href={SITE_CONTACT.instagramUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="ck-link-editorial text-charcoal hover:text-madder mt-0.5"
-                    >
-                      {SITE_CONTACT.instagramHandlePlaceholder}
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Quiet Exhibition Dispatch / Newsletter */}
-            <div className="bg-ivory/85 text-charcoal border border-ochre/45 border-t-4 border-t-madder p-7 space-y-4">
-              <div className="flex items-center justify-between gap-3 border-b border-madder/60 pb-3">
-                <span className="ck-meta text-madder">Exhibition Notes</span>
-                <span className="h-px w-8 bg-madder" aria-hidden="true" />
-              </div>
-              <h3 className="font-serif text-2xl text-indigo-deep">
-                Receive Seasonal Stories &amp; New Works
-              </h3>
-              <p className="font-sans text-xs text-charcoal leading-relaxed">
-                Occasional letters introducing newly documented crafts, artist reflections,
-                and workshop announcements.
-              </p>
-
-              {newsletterDone ? (
-                <div role="status" className="flex items-center gap-2 text-xs text-madder pt-1">
-                  <CheckCircle2 size={15} />
-                  <span>
-                    Saved {newsletterEmail} locally (connect mailing provider for production dispatch).
-                  </span>
-                </div>
-              ) : (
-                <form onSubmit={handleNewsletter} className="space-y-3" noValidate>
-                  <div className="flex flex-col sm:flex-row gap-2.5">
-                    <label className="sr-only" htmlFor="newsletter-email">
-                      Email address for exhibition updates
-                    </label>
-                    <input
-                      id="newsletter-email"
-                      type="email"
-                      value={newsletterEmail}
-                      onChange={(e) => setNewsletterEmail(e.target.value)}
-                      placeholder="your@email.com"
-                      className="flex-1 bg-cream border border-indigo/40 px-3.5 py-2.5 text-sm text-charcoal placeholder:text-charcoal/50 focus:border-madder focus:outline-none"
+              <div className="divide-y divide-rule">
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-3 w-full min-h-[48px] py-3.5 px-2 -mx-2 rounded-sm text-[15px] text-ink hover:bg-paper-2 transition-colors group"
+                  >
+                    <span className="flex items-center gap-3.5 min-w-0">
+                      <MessageCircle
+                        size={18}
+                        className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium truncate">WhatsApp</span>
+                    </span>
+                    <ArrowUpRight
+                      size={16}
+                      className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
                     />
-                    <button
-                      type="submit"
-                      className="bg-ochre text-charcoal px-5 py-2.5 text-xs uppercase tracking-[0.16em] font-semibold hover:bg-madder hover:text-[#FAF6ED] transition-colors shrink-0"
-                    >
-                      Subscribe
-                    </button>
-                  </div>
-                  {newsletterError && (
-                    <p role="alert" className="text-xs text-madder font-medium">
-                      {newsletterError}
-                    </p>
-                  )}
-                </form>
-              )}
+                  </a>
+                )}
+
+                <a
+                  href={SITE_CONTACT.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between gap-3 w-full min-h-[48px] py-3.5 px-2 -mx-2 rounded-sm text-[15px] text-ink hover:bg-paper-2 transition-colors group"
+                >
+                  <span className="flex items-center gap-3.5 min-w-0">
+                    <Instagram
+                      size={18}
+                      className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">
+                      <span className="font-medium">Instagram</span>{' '}
+                      <span className="text-ink-2">({SITE_CONTACT.instagramHandle})</span>
+                    </span>
+                  </span>
+                  <ArrowUpRight
+                    size={16}
+                    className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                </a>
+
+                {SITE_CONTACT.hasEmail && (
+                  <a
+                    href={`mailto:${SITE_CONTACT.contactEmail}`}
+                    className="flex items-center justify-between gap-3 w-full min-h-[48px] py-3.5 px-2 -mx-2 rounded-sm text-[15px] text-ink hover:bg-paper-2 transition-colors group"
+                  >
+                    <span className="flex items-center gap-3.5 min-w-0">
+                      <Mail
+                        size={18}
+                        className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span className="font-medium truncate">{SITE_CONTACT.contactEmail}</span>
+                    </span>
+                    <ArrowUpRight
+                      size={16}
+                      className="text-muted shrink-0 group-hover:text-ink transition-colors"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                  </a>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Right: Single Unified Curatorial & Commission Inquiry Form */}
-          <div id="contact-inquiry" className="lg:col-span-7 scroll-mt-24">
+          {/* Right on desktop (wide), First on mobile: Single Enquiry Form */}
+          <div id="contact-inquiry" className="order-1 lg:order-2 lg:col-span-8">
             <InquiryForm
-              contextType="general"
-              allowInquiryMode
-              selectedMode={inquiryMode}
-              onModeChange={onInquiryModeChange}
               preselectedArtForm={commissionArtForm}
               onArtFormChange={onCommissionArtFormChange}
+              preselectedType={inquiryType}
+              onTypeChange={onInquiryTypeChange}
+              preselectedSize={inquirySize}
+              onSizeChange={onInquirySizeChange}
+              preselectedArtworkTitle={inquiryArtworkTitle}
+              contextChip={inquiryContextChip}
+              onClearContext={onClearInquiryContext}
             />
           </div>
         </div>
+
+        <p className="font-display italic text-lg text-ink-2 text-center pt-4 border-t border-rule">
+          Made with love, just for you!
+        </p>
       </div>
     </section>
   );

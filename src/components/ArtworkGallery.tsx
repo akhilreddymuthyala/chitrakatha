@@ -1,38 +1,50 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Instagram, MessageCircle, MessageSquare } from 'lucide-react';
 import {
   PictureRailGallery,
   type PictureFrameStyle,
   type PictureRailItem,
 } from '@/components/ui/picture-rail-gallery';
 import { ART_FORMS } from '@/data/artForms';
-import { ARTISTS } from '@/data/artists';
 import { ARTWORKS } from '@/data/artworks';
-import type { Artwork, ArtworkStatus } from '@/data/types';
+import { driveImg } from '@/data/driveImages';
+import { SITE_CONTACT } from '@/data/siteConfig';
+import { CATEGORY_LABELS, type Artwork } from '@/data/types';
+import {
+  buildInquiryMessage,
+  buildWhatsAppUrlFromMessage,
+  copyToClipboard,
+  openExternalUrl,
+} from '@/lib/inquiry';
+import { scrollToTarget } from '@/lib/navigation';
 
-type StatusFilter = 'All' | ArtworkStatus;
+type CategoryFilter =
+  | 'All'
+  | (typeof CATEGORY_LABELS)['studio']['plural']
+  | (typeof CATEGORY_LABELS)['wall-painting']['plural'];
 
-const STATUS_FILTERS: readonly StatusFilter[] = [
+const CATEGORY_FILTERS: readonly CategoryFilter[] = [
   'All',
-  'Available',
-  'Sold',
-  'Commission Available',
+  CATEGORY_LABELS.studio.plural,
+  CATEGORY_LABELS['wall-painting'].plural,
 ];
 
 const CURATED_HANG_STYLE: Record<
   string,
   { frame: PictureFrameStyle; mat: boolean; drop: number }
 > = {
-  'sample-art-01': { frame: 'black', mat: true, drop: 0.03 },
-  'sample-art-02': { frame: 'oak', mat: false, drop: 0.1 },
-  'sample-art-03': { frame: 'oak', mat: true, drop: -0.02 },
-  'sample-art-04': { frame: 'white', mat: true, drop: 0.13 },
-  'sample-art-05': { frame: 'black', mat: false, drop: 0.05 },
-  'sample-art-06': { frame: 'oak', mat: true, drop: 0 },
-  'sample-art-07': { frame: 'black', mat: false, drop: 0.09 },
-  'sample-art-08': { frame: 'white', mat: true, drop: 0.02 },
-  'sample-art-09': { frame: 'oak', mat: false, drop: 0.11 },
+  'art-lord-ganesh': { frame: 'black', mat: true, drop: 0.03 },
+  'art-sacred-kalyanam': { frame: 'oak', mat: false, drop: 0.1 },
+  'art-peacock-arch': { frame: 'oak', mat: true, drop: -0.02 },
+  'art-twilight-mountains': { frame: 'white', mat: true, drop: 0.12 },
+  'art-lotus-boats': { frame: 'black', mat: false, drop: 0.05 },
+  'art-classical-grace': { frame: 'oak', mat: true, drop: 0 },
+  'art-still-ripples': { frame: 'black', mat: false, drop: 0.09 },
+  'art-crimson-web': { frame: 'white', mat: true, drop: 0.02 },
+  'art-courtyard-village-mural': { frame: 'oak', mat: false, drop: 0.11 },
+  'art-kolam-pillar-motif': { frame: 'black', mat: true, drop: 0.04 },
+  'art-tree-of-life-nandi': { frame: 'oak', mat: true, drop: 0.08 },
 };
 
 const ASPECT_RATIO_MAP: Record<Artwork['primaryImage']['aspectRatio'], number> = {
@@ -43,103 +55,176 @@ const ASPECT_RATIO_MAP: Record<Artwork['primaryImage']['aspectRatio'], number> =
 
 function toPictureRailItem(artwork: Artwork): PictureRailItem {
   const hang = CURATED_HANG_STYLE[artwork.id] ?? { frame: 'black', mat: true, drop: 0 };
-  const priceTag = artwork.priceInr
-    ? `₹${artwork.priceInr.toLocaleString('en-IN')}`
-    : 'Commission';
+  const inquiryType = CATEGORY_LABELS[artwork.category].optionLabel;
+  const inquiryMessage = buildInquiryMessage({
+    inquiryType,
+    size: artwork.category === 'wall-painting' ? undefined : artwork.size,
+    artworkTitle: artwork.title,
+    artForm: artwork.artFormLabel,
+  });
 
   return {
     id: artwork.id,
     title: artwork.title,
-    artist: artwork.artistName.replace(' (Illustrative Profile)', ''),
     year: artwork.artFormLabel,
-    image: artwork.primaryImage.url,
+    image: driveImg(artwork.primaryImage.driveId, 800),
+    driveId: artwork.primaryImage.driveId,
     aspect: ASPECT_RATIO_MAP[artwork.primaryImage.aspectRatio],
     frame: hang.frame,
     mat: hang.mat,
     drop: hang.drop,
-    tag: artwork.status === 'Sold' ? 'Sold' : priceTag,
+    tag:
+      artwork.category === 'wall-painting'
+        ? CATEGORY_LABELS['wall-painting'].singular
+        : artwork.size
+        ? `${CATEGORY_LABELS.studio.short} · ${artwork.size}`
+        : CATEGORY_LABELS.studio.short,
+    categoryLabel: artwork.categoryLabel,
+    sizeLabel: artwork.size || artwork.dimensions,
+    medium: artwork.medium,
+    description: artwork.shortStory,
+    inquiryMessage,
+    whatsappUrl: buildWhatsAppUrlFromMessage(inquiryMessage),
     href: `/artworks/${artwork.slug}`,
     details: [
-      artwork.status,
-      artwork.dimensions,
       artwork.medium,
-      artwork.priceInr
-        ? `₹${artwork.priceInr.toLocaleString('en-IN')} (${artwork.priceNote})`
-        : artwork.priceNote,
+      artwork.size || artwork.dimensions,
+      artwork.categoryLabel,
     ],
   };
 }
 
+interface ArtworkGalleryProps {
+  onEnquireArtwork?: (artwork: Artwork) => void;
+}
+
 /**
- * Interactive exhibition gallery with status, art-form, and artist filters
+ * Interactive exhibition gallery with category and art-form filters
  * paired with the physics-driven Picture Rail hanging wall.
  */
-export const ArtworkGallery: React.FC = () => {
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('All');
+export const ArtworkGallery: React.FC<ArtworkGalleryProps> = ({ onEnquireArtwork }) => {
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All');
   const [artFormFilter, setArtFormFilter] = useState<string>('all');
-  const [artistFilter, setArtistFilter] = useState<string>('all');
+  const [isTouchPrimary, setIsTouchPrimary] = useState(false);
+  const [instagramNotice, setInstagramNotice] = useState<string | null>(null);
+  const instagramNoticeTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (instagramNoticeTimerRef.current) window.clearTimeout(instagramNoticeTimerRef.current);
+    };
+  }, []);
+
+  const handleInstagramFromModal = async (item: PictureRailItem) => {
+    const msg =
+      item.inquiryMessage ||
+      buildInquiryMessage({
+        inquiryType: item.categoryLabel || CATEGORY_LABELS.studio.singular,
+        size: item.sizeLabel,
+        artworkTitle: item.title,
+        artForm: item.year,
+      });
+    const copied = await copyToClipboard(msg);
+    if (instagramNoticeTimerRef.current) window.clearTimeout(instagramNoticeTimerRef.current);
+    setInstagramNotice(
+      copied
+        ? 'Message copied. Paste it in the chat and press send.'
+        : 'Opening Instagram. Paste your enquiry details in chat.'
+    );
+    instagramNoticeTimerRef.current = window.setTimeout(() => setInstagramNotice(null), 8000);
+    openExternalUrl(SITE_CONTACT.instagramDmUrl, true);
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(hover: none), (pointer: coarse)');
+    const update = () => setIsTouchPrimary(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
 
   const filteredArtworks = useMemo(() => {
     return ARTWORKS.filter((artwork) => {
-      const matchesStatus = statusFilter === 'All' || artwork.status === statusFilter;
+      const matchesCategory =
+        categoryFilter === 'All' ||
+        (categoryFilter === CATEGORY_LABELS.studio.plural && artwork.category === 'studio') ||
+        (categoryFilter === CATEGORY_LABELS['wall-painting'].plural &&
+          artwork.category === 'wall-painting');
       const matchesForm = artFormFilter === 'all' || artwork.artFormSlug === artFormFilter;
-      const matchesArtist = artistFilter === 'all' || artwork.artistId === artistFilter;
-      return matchesStatus && matchesForm && matchesArtist;
+      return matchesCategory && matchesForm;
     });
-  }, [statusFilter, artFormFilter, artistFilter]);
+  }, [categoryFilter, artFormFilter]);
 
   const railItems = useMemo(
     () => filteredArtworks.map(toPictureRailItem),
     [filteredArtworks]
   );
 
+  const artworkById = useMemo(
+    () => new Map(ARTWORKS.map((aw) => [aw.id, aw])),
+    []
+  );
+
   const resetFilters = () => {
-    setStatusFilter('All');
+    setCategoryFilter('All');
     setArtFormFilter('all');
-    setArtistFilter('all');
+  };
+
+  const handleEnquireFromRail = (item: PictureRailItem, close: () => void) => {
+    const artwork = artworkById.get(item.id);
+    close();
+    if (artwork) {
+      onEnquireArtwork?.(artwork);
+    }
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        scrollToTarget('contact-inquiry', { replaceHistory: true });
+      });
+    });
   };
 
   return (
     <div className="space-y-8">
-      {/* Editorial Filter Bar */}
-      <div className="ck-container space-y-6">
-        <div className="border-y border-ochre/40 py-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          {/* Status Pills */}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter by availability">
-            {STATUS_FILTERS.map((status) => {
-              const active = statusFilter === status;
+      {/* Atelier Ruled Filter Bar */}
+      <div className="ck-container space-y-5">
+        <div className="border-y border-rule py-5 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-5">
+          {/* Category Pills: horizontal scroll-snap on mobile, wrap on tablet/desktop */}
+          <div
+            className="flex flex-nowrap overflow-x-auto snap-x snap-mandatory ck-scroll-fade-x md:flex-wrap md:overflow-visible items-center gap-2 pb-1 md:pb-0"
+            role="group"
+            aria-label="Filter by category"
+          >
+            {CATEGORY_FILTERS.map((category) => {
+              const active = categoryFilter === category;
               return (
                 <button
-                  key={status}
+                  key={category}
                   type="button"
-                  onClick={() => {
-                    setStatusFilter(status);
-                  }}
+                  onClick={() => setCategoryFilter(category)}
                   aria-pressed={active}
-                  className={`px-3.5 py-1.5 text-[11px] uppercase tracking-[0.16em] border transition-colors ${
+                  className={`shrink-0 snap-start whitespace-nowrap min-h-[40px] px-4 py-1.5 text-sm rounded-pill border transition-colors duration-200 cursor-pointer ${
                     active
-                      ? 'bg-madder text-[#FAF6ED] border-madder font-medium'
-                      : 'bg-cream text-indigo border-indigo/30 hover:border-madder hover:text-madder'
+                      ? 'bg-ink text-paper border-ink'
+                      : 'bg-paper text-ink-2 border-rule hover:border-ink hover:text-ink'
                   }`}
                 >
-                  {status === 'All' ? 'All Works' : status}
+                  {category}
                 </button>
               );
             })}
           </div>
 
-          {/* Art Form & Artist Selectors */}
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="flex items-center gap-2 text-xs text-indigo">
-              <span className="ck-meta text-[10px]">Art Form</span>
+          {/* Art Form Selector */}
+          <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4 w-full md:w-auto">
+            <label className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-2 text-sm text-ink-2 w-full md:w-auto">
+              <span className="ck-meta text-xs shrink-0">Art form</span>
               <select
                 value={artFormFilter}
-                onChange={(e) => {
-                  setArtFormFilter(e.target.value);
-                }}
-                className="bg-cream border border-indigo/35 px-3 py-1.5 text-xs text-indigo focus:border-madder focus:outline-none"
+                onChange={(e) => setArtFormFilter(e.target.value)}
+                className="w-full md:w-auto min-h-[44px] bg-paper border border-rule rounded-pill px-3.5 py-2 text-base md:text-sm text-ink focus:border-accent focus:outline-none"
               >
-                <option value="all">All Expressions</option>
+                <option value="all">All expressions</option>
                 {ART_FORMS.map((af) => (
                   <option key={af.slug} value={af.slug}>
                     {af.title}
@@ -148,29 +233,11 @@ export const ArtworkGallery: React.FC = () => {
               </select>
             </label>
 
-            <label className="flex items-center gap-2 text-xs text-indigo">
-              <span className="ck-meta text-[10px]">Artist</span>
-              <select
-                value={artistFilter}
-                onChange={(e) => {
-                  setArtistFilter(e.target.value);
-                }}
-                className="bg-cream border border-indigo/35 px-3 py-1.5 text-xs text-indigo focus:border-madder focus:outline-none"
-              >
-                <option value="all">All Studios</option>
-                {ARTISTS.map((artist) => (
-                  <option key={artist.id} value={artist.id}>
-                    {artist.name.replace(' (Illustrative Profile)', '')}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {(statusFilter !== 'All' || artFormFilter !== 'all' || artistFilter !== 'all') && (
+            {(categoryFilter !== 'All' || artFormFilter !== 'all') && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="ck-link-editorial text-[11px] uppercase tracking-[0.15em] text-madder"
+                className="ck-link-slate text-sm cursor-pointer self-start md:self-center min-h-[44px]"
               >
                 Reset
               </button>
@@ -179,13 +246,10 @@ export const ArtworkGallery: React.FC = () => {
         </div>
 
         {/* Results Count */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-warm-brown">
+        <div className="flex flex-wrap items-center justify-between gap-2 ck-pencil">
           <span>
-            Showing <strong className="text-charcoal font-medium">{filteredArtworks.length}</strong>{' '}
-            illustrative exhibition works on the hanging rail
-          </span>
-          <span>
-            Hover to light a frame, drag along the rail to feel natural sway &amp; contact, click to lift and inspect the back.
+            Showing <strong className="text-ink font-medium num">{filteredArtworks.length}</strong>{' '}
+            {filteredArtworks.length === 1 ? 'work' : 'works'}
           </span>
         </div>
       </div>
@@ -193,56 +257,94 @@ export const ArtworkGallery: React.FC = () => {
       {/* Physics-Based Hanging Picture Rail Wall */}
       {railItems.length === 0 ? (
         <div className="ck-container">
-          <div className="border border-[rgba(173,138,80,0.3)] bg-ivory/45 p-12 text-center space-y-4">
-            <p className="font-serif text-2xl text-charcoal">
+          <div className="ck-stock border border-card-edge p-12 text-center space-y-4">
+            <p className="font-display text-2xl text-ink">
               No artworks match this combination of filters.
             </p>
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex items-center gap-2 bg-vermilion text-parchment px-5 py-2.5 text-xs uppercase tracking-[0.16em]"
+              className="ck-btn ck-btn-sm"
             >
-              Show All Artworks
+              Show all artworks
             </button>
           </div>
         </div>
       ) : (
         <PictureRailGallery
           items={railItems}
-          caption="Brush along the exhibition rail to illuminate a work, slide frames gently, or lift one off the wall to read its label."
+          caption={
+            isTouchPrimary
+              ? 'Slide along the rail and tap a frame to view.'
+              : 'Hover a frame, drag the rail, click to view.'
+          }
           autoplay={false}
           labels={{
-            front: 'Front View',
-            back: 'Gallery Label',
-            close: 'Return to Wall',
-            open: 'Click to lift & flip',
+            front: 'Front view',
+            back: 'Gallery label',
+            close: 'Return to wall',
+            open: isTouchPrimary ? 'Tap to inspect' : 'Lift and inspect',
           }}
-          renderDetailAction={(item) =>
-            item.href ? (
-              <Link
-                to={item.href}
-                className="inline-flex items-center gap-2 bg-vermilion text-parchment px-5 py-2.5 text-xs uppercase tracking-[0.16em] font-medium hover:bg-indian-red transition-colors"
-              >
-                Read Full Story &amp; Inquire
-                <ArrowUpRight size={14} strokeWidth={1.6} />
-              </Link>
-            ) : null
-          }
+          onEnquireItem={handleEnquireFromRail}
+          renderDetailAction={(item, close) => (
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleEnquireFromRail(item, close)}
+                  className="ck-btn ck-btn-sm whitespace-nowrap"
+                >
+                  <MessageSquare size={14} strokeWidth={1.5} />
+                  Enquire about this artwork
+                </button>
+                {item.whatsappUrl && (
+                  <a
+                    href={item.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Enquire on WhatsApp"
+                    className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-pill border border-ink text-ink hover:bg-ink hover:text-paper transition-colors"
+                  >
+                    <MessageCircle size={16} strokeWidth={1.5} aria-hidden="true" />
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleInstagramFromModal(item)}
+                  aria-label="Message on Instagram"
+                  className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-pill border border-ink text-ink hover:bg-ink hover:text-paper transition-colors cursor-pointer"
+                >
+                  <Instagram size={16} strokeWidth={1.5} aria-hidden="true" />
+                </button>
+                {item.href && (
+                  <Link
+                    to={item.href}
+                    onClick={close}
+                    className="ck-link-slate text-sm whitespace-nowrap px-2 py-2"
+                  >
+                    Read full story
+                    <ArrowUpRight size={14} strokeWidth={1.5} />
+                  </Link>
+                )}
+              </div>
+              {instagramNotice && (
+                <p role="status" aria-live="polite" className="text-xs text-ink bg-paper-2 border-l-2 border-accent px-3 py-1.5">
+                  {instagramNotice}
+                </p>
+              )}
+            </div>
+          )}
           action={
             <a
               href="#commissions"
               onClick={(e) => {
-                const target = document.getElementById('commissions');
-                if (target) {
-                  e.preventDefault();
-                  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  window.history.replaceState(null, '', '/#commissions');
-                }
+                e.preventDefault();
+                scrollToTarget('commissions');
               }}
-              className="inline-flex items-center gap-2 bg-ochre text-charcoal px-5 py-2.5 text-xs uppercase tracking-[0.16em] font-semibold hover:bg-madder hover:text-[#FAF6ED] transition-colors shadow-sm"
+              className="ck-btn ck-btn-sm whitespace-nowrap"
             >
-              Commission a Bespoke Story
-              <ArrowUpRight size={14} strokeWidth={1.6} />
+              Commission a bespoke story
+              <ArrowUpRight size={14} strokeWidth={1.5} />
             </a>
           }
         />

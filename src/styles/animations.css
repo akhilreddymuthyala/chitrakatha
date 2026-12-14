@@ -1,46 +1,35 @@
-/* CHITRAKATHA — CSS Transitions & Editorial Micro-interactions */
+/* CHITRAKATHA — Atelier Transitions & Micro-interactions */
 
 .ck-link-editorial {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  text-decoration: none;
-  transition: color var(--ck-duration-micro) var(--ck-ease-editorial);
+  gap: 0.4rem;
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--dur-micro) var(--ease-out);
 }
 
-.ck-link-editorial::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1px;
-  background-color: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform var(--ck-duration-hover) var(--ck-ease-editorial);
-}
-
-.ck-link-editorial:hover::after,
-.ck-link-editorial:focus-visible::after {
-  transform: scaleX(1);
-  transform-origin: left center;
+.ck-link-editorial:hover,
+.ck-link-editorial:focus-visible {
+  color: var(--color-accent);
 }
 
 .ck-image-zoom {
-  transition: transform var(--ck-duration-hover) var(--ck-ease-editorial);
+  transition: transform var(--dur-long) var(--ease-out);
   will-change: transform;
 }
 
 .group:hover .ck-image-zoom {
-  transform: scale(1.045);
+  transform: scale(1.03);
 }
 
 /* Artwork hover coordination */
 .ck-artwork-meta-shift {
-  transition: transform var(--ck-duration-hover) var(--ck-ease-editorial),
-    color var(--ck-duration-micro) var(--ck-ease-editorial);
+  transition: transform var(--dur-short) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
 }
 
 .group:hover .ck-artwork-meta-shift {
@@ -48,7 +37,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ck-link-editorial::after,
+  .ck-link-editorial,
   .ck-image-zoom,
   .ck-artwork-meta-shift {
     transition: none;

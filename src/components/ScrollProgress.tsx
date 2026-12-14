@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
 /**
- * Subtle museum-catalogue scroll indicator along the top edge of the viewport.
+ * Subtle Atelier slate hairline scroll indicator along the top edge of the viewport.
  */
 export const ScrollProgress: React.FC = () => {
   const [progress, setProgress] = useState(0);
@@ -36,11 +36,11 @@ export const ScrollProgress: React.FC = () => {
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none"
+      className="fixed top-0 left-0 right-0 z-(--z-modal) h-[2px] bg-transparent pointer-events-none"
       aria-hidden="true"
     >
       <div
-        className={`h-full bg-gradient-to-r from-indigo via-madder to-ochre origin-left ${
+        className={`h-full bg-accent origin-left ${
           prefersReducedMotion ? '' : 'transition-transform duration-150 ease-out'
         }`}
         style={{ transform: `scaleX(${progress})` }}

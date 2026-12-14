@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Instagram, MessageCircle, MessageSquare, X } from "lucide-react";
+import { driveImg, driveImgFallback, driveImgSrcSet } from "@/data/driveImages";
+import { SITE_CONTACT } from "@/data/siteConfig";
+import { CATEGORY_LABELS } from "@/data/types";
+import { copyToClipboard, openExternalUrl } from "@/lib/inquiry";
+import { markClosingRailHistory } from "@/lib/navigation";
 
 export type PictureFrameStyle = "black" | "oak" | "white";
 
@@ -10,10 +15,11 @@ export interface PictureRailItem {
   id: string;
   /** Accessible name, caption and detail title. */
   title: string;
-  artist?: string;
   year?: string;
   /** Artwork shown behind the glass. */
   image: string;
+  /** Optional Google Drive file ID for srcset + fallback retry. */
+  driveId?: string;
   /** Width ÷ height of the artwork. Defaults to 0.8 (a 4:5 portrait). */
   aspect?: number;
   /** Frame moulding. Defaults to "black". */
@@ -22,9 +28,16 @@ export interface PictureRailItem {
   mat?: boolean;
   /** Extra wire length in frame units (about -0.1 to 0.3). At 0 every frame hangs on one centre line. */
   drop?: number;
-  /** Short wall-label text such as a price. */
+  /** Short wall-label text such as category or size. */
   tag?: string;
-  /** Lines printed on the gallery label on the back: edition, size, medium… */
+  /** Structured metadata for mobile gallery sheet & label. */
+  categoryLabel?: string;
+  sizeLabel?: string;
+  medium?: string;
+  description?: string;
+  inquiryMessage?: string;
+  whatsappUrl?: string | null;
+  /** Lines printed on the gallery label on the back: category, size, medium… */
   details?: string[];
   /** Optional link target for deep exhibition view. */
   href?: string;
@@ -48,6 +61,8 @@ export interface PictureRailGalleryProps extends React.ComponentProps<"section">
   action?: React.ReactNode;
   /** Optional action rendered inside the lifted detail dialog. */
   renderDetailAction?: (item: PictureRailItem, close: () => void) => React.ReactNode;
+  /** Optional handler triggered when user taps "Enquire about this artwork" in mobile sheet. */
+  onEnquireItem?: (item: PictureRailItem, close: () => void) => void;
   /** Lights the prints one by one until the visitor interacts. */
   autoplay?: boolean;
   /** Milliseconds each print stays lit during autoplay. */
@@ -70,7 +85,7 @@ const GAP = 0.26;
 const BREATH = 0.1;
 const MARGIN = 0.05;
 const EDGE = 36;
-const RAIL_MIN_UNIT = 78;
+const RAIL_MIN_UNIT = 68;
 const RAIL_MAX_UNIT = 150;
 const CAROUSEL_MAX_UNIT = 128;
 const LIFT_SCALE = 0.06;
@@ -317,6 +332,7 @@ export function PictureRailGallery({
   caption,
   action,
   renderDetailAction,
+  onEnquireItem,
   autoplay = false,
   interval = 2600,
   active: activeProp,
@@ -790,17 +806,20 @@ export function PictureRailGallery({
     const lay = live.current.layout;
     if (p.id === event.pointerId && stage) {
       const dx = event.clientX - p.x;
+      const dy = event.clientY - p.y;
       const now = stamp(event);
-      if (!p.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(event.clientY - p.y)) {
+      if (!p.moved && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
         p.moved = true;
-        stop();
-        if (stage.isConnected) stage.setPointerCapture(event.pointerId);
-        if (!lay.carousel && p.index >= 0) {
-          s.drag = p.index;
-          s.grab = event.clientX - stage.getBoundingClientRect().left - (s.x[p.index] ?? 0);
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          stop();
+          if (stage.isConnected) stage.setPointerCapture(event.pointerId);
+          if (!lay.carousel && p.index >= 0) {
+            s.drag = p.index;
+            s.grab = event.clientX - stage.getBoundingClientRect().left - (s.x[p.index] ?? 0);
+          }
         }
       }
-      if (p.moved) {
+      if (p.moved && (s.drag >= 0 || (lay.carousel && Math.abs(dx) >= Math.abs(dy)))) {
         const v = (event.clientX - p.lastX) / Math.max(1, now - p.lastT);
         p.v = p.v * 0.6 + v * 0.4;
         p.lastX = event.clientX;
@@ -893,8 +912,13 @@ export function PictureRailGallery({
     }
     if (cancelled || p.moved || p.index < 0) return;
     stop();
-    if ((p.kind !== "mouse" || lay.carousel) && live.current.active !== p.index) choose(p.index);
-    else pendingOpen.current = p.index;
+    if (p.kind !== "mouse") {
+      pendingOpen.current = p.index;
+    } else if (lay.carousel && live.current.active !== p.index) {
+      choose(p.index);
+    } else {
+      pendingOpen.current = p.index;
+    }
   };
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -937,13 +961,13 @@ export function PictureRailGallery({
       />
       {(eyebrow || heading) && (
         <header className="relative z-10 flex flex-col items-center gap-2 px-6 pt-7 text-center">
+          {heading && (
+            <h2 className="text-balance text-2xl font-normal sm:text-3xl">{heading}</h2>
+          )}
           {eyebrow && (
-            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-muted-foreground">
+            <p className="text-sm text-muted">
               {eyebrow}
             </p>
-          )}
-          {heading && (
-            <h2 className="text-balance text-2xl font-medium tracking-tight sm:text-3xl">{heading}</h2>
           )}
         </header>
       )}
@@ -965,7 +989,6 @@ export function PictureRailGallery({
           if (!document.activeElement?.matches("[data-frame]:focus-visible")) choose(null);
           kick();
         }}
-        onKeyDown={onKeyDown}
       >
         <div
           aria-hidden="true"
@@ -1060,19 +1083,13 @@ export function PictureRailGallery({
               {item.tag && (
                 <span
                   data-label
-                  className={`absolute whitespace-nowrap rounded-[3px] border px-2 py-[3px] text-[10px] font-bold leading-none tabular-nums shadow-[0_1px_3px_rgba(26,23,21,0.12)] transition-colors ${
+                  className={`absolute -translate-x-1/2 whitespace-nowrap truncate rounded-pill border px-1.5 py-[3px] text-[11px] leading-none tabular-nums shadow-card transition-colors ${
                     lit
-                      ? "border-ochre-dark bg-ochre text-charcoal"
-                      : "border-ochre/80 bg-cream text-ochre-dark"
+                      ? "border-ink bg-ink text-paper"
+                      : "border-card-edge bg-card text-ink-2"
                   }`}
-                  style={{ top: top + h + 10, right: 0 }}
+                  style={{ top: top + h + 10, left: "50%", maxWidth: Math.max(w + 6, 86) }}
                 >
-                  {lit && (
-                    <span
-                      aria-hidden="true"
-                      className="mr-1 inline-block size-1.5 rounded-full bg-madder align-middle"
-                    />
-                  )}
                   {item.tag}
                 </span>
               )}
@@ -1147,10 +1164,15 @@ export function PictureRailGallery({
                       choose(i);
                     }
                   }}
+                  onKeyDown={onKeyDown}
                   onClick={(event) => {
                     const pending = pendingOpen.current;
                     pendingOpen.current = -1;
-                    if (event.detail === 0 || pending === i) open(i);
+                    const isCleanTouchTap =
+                      pointer.current.kind !== "mouse" && !pointer.current.moved;
+                    if (event.detail === 0 || pending === i || isCleanTouchTap) {
+                      open(i);
+                    }
                   }}
                 >
                   <span
@@ -1192,41 +1214,80 @@ export function PictureRailGallery({
       </div>
 
       {layout.carousel && count > 1 && (
-        <div className="relative z-10 mt-1 flex justify-center gap-1.5" role="group" aria-label={heading ?? "Prints"}>
-          {items.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-label={item.title}
-              aria-current={carouselIndex === i}
-              onClick={() => {
-                stop();
-                choose(i);
-              }}
-              className={`h-1.5 rounded-full outline-none transition-[width,background-color] duration-300 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
-                carouselIndex === i ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25 hover:bg-foreground/45"
-              }`}
-            />
-          ))}
+        <div className="relative z-10 mt-1 flex items-center justify-center gap-2 px-4" role="group" aria-label={heading ?? "Prints"}>
+          <button
+            type="button"
+            aria-label="Previous artwork"
+            disabled={(carouselIndex ?? 0) <= 0}
+            onClick={() => {
+              stop();
+              choose(Math.max(0, (carouselIndex ?? 0) - 1));
+            }}
+            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full border border-rule bg-paper text-ink text-sm disabled:opacity-35 cursor-pointer"
+          >
+            ‹
+          </button>
+          <div className="flex items-center gap-0.5 overflow-x-auto max-w-[60vw]">
+            {items.map((item, i) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.title}
+                aria-current={carouselIndex === i}
+                onClick={() => {
+                  stop();
+                  choose(i);
+                }}
+                className="inline-flex items-center justify-center min-w-[24px] min-h-[44px] px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`block h-1.5 rounded-full transition-all duration-300 motion-reduce:transition-none ${
+                    carouselIndex === i ? "w-6 bg-foreground" : "w-1.5 bg-foreground/25 hover:bg-foreground/45"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-label="Next artwork"
+            disabled={(carouselIndex ?? 0) >= count - 1}
+            onClick={() => {
+              stop();
+              choose(Math.min(count - 1, (carouselIndex ?? 0) + 1));
+            }}
+            className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] rounded-full border border-rule bg-paper text-ink text-sm disabled:opacity-35 cursor-pointer"
+          >
+            ›
+          </button>
         </div>
       )}
 
       <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-7 pt-3 text-center">
         <div id={`${uid}-caption`} aria-live="polite" className="min-h-[2.75rem]">
-          <p className="font-serif text-xl sm:text-2xl font-medium text-indigo-deep">
+          <p className="font-serif text-xl sm:text-2xl font-medium text-ink">
             {currentItem ? currentItem.title : caption}
           </p>
           {currentItem && (
-            <p className="mt-0.5 font-sans text-[13px] text-charcoal">
-              {[currentItem.artist, currentItem.year].filter(Boolean).join(", ")}
+            <p className="mt-1 font-sans text-xs uppercase tracking-[0.08em] text-ink-2">
+              {[currentItem.title, currentItem.year].filter(Boolean).join(" / ")}
               {currentItem.tag && (
                 <>
                   {" · "}
-                  <strong className="font-bold text-ochre-dark">{currentItem.tag}</strong>
+                  <span className="font-medium text-ink">{currentItem.tag}</span>
                 </>
               )}
               {" · "}
-              <span className="font-semibold text-madder">{labels.open}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (current !== null) open(current);
+                }}
+                className="font-medium text-accent underline underline-offset-4 cursor-pointer"
+              >
+                {labels.open}
+              </button>
             </p>
           )}
         </div>
@@ -1236,14 +1297,19 @@ export function PictureRailGallery({
       {openIndex !== null && items[openIndex] && shapes[openIndex] && (
         <Detail
           uid={uid}
-          item={items[openIndex]}
-          shape={shapes[openIndex]}
+          items={items}
+          shapes={shapes}
           index={openIndex}
-          total={count}
           labels={labels}
           reduced={reduced}
           source={sourceRect}
           renderDetailAction={renderDetailAction}
+          onEnquireItem={onEnquireItem}
+          onNavigate={(nextIdx) => {
+            choose(nextIdx);
+            setOpenIndex(nextIdx);
+            host.current.onOpenChange?.(nextIdx);
+          }}
           onLift={onLift}
           onClose={onDetailClose}
         />
@@ -1409,6 +1475,59 @@ function Fixture({ width, hood, arm }: { width: number; hood: number; arm: numbe
   );
 }
 
+function RailFrameImage({ item }: { item: PictureRailItem }) {
+  const [loaded, setLoaded] = React.useState(false);
+  const [retry, setRetry] = React.useState<0 | 1>(0);
+  const [failed, setFailed] = React.useState(false);
+
+  const src = item.driveId
+    ? retry === 0
+      ? driveImg(item.driveId, 800)
+      : driveImgFallback(item.driveId, 800)
+    : item.image;
+
+  return (
+    <>
+      {!loaded && !failed && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 block bg-gradient-to-br from-paper-2 via-paper to-paper-3"
+        />
+      )}
+      {failed ? (
+        <span className="absolute inset-0 flex items-center justify-center bg-paper-2 px-2 text-center text-[10px] text-ink-2">
+          Image unavailable
+        </span>
+      ) : (
+        <img
+          src={src}
+          srcSet={item.driveId && retry === 0 ? driveImgSrcSet(item.driveId, [480, 800, 1200]) : undefined}
+          sizes="(max-width: 768px) 60vw, 240px"
+          alt=""
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          ref={(node) => {
+            if (node?.complete && node.naturalWidth > 0) setLoaded(true);
+          }}
+          onLoad={() => setLoaded(true)}
+          onError={() => {
+            if (item.driveId && retry === 0) {
+              setRetry(1);
+            } else {
+              setFailed(true);
+            }
+          }}
+          className={`pointer-events-none absolute inset-0 size-full select-none object-cover transition-opacity duration-500 motion-reduce:transition-none ${
+            loaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </>
+  );
+}
+
 function FrameArt({
   item,
   shape,
@@ -1452,7 +1571,7 @@ function FrameArt({
           }}
         >
           <span
-            className="absolute block overflow-hidden bg-muted"
+            className="absolute block overflow-hidden bg-paper-2"
             style={{
               backgroundImage:
                 "radial-gradient(120% 90% at 28% 18%, color-mix(in oklab, var(--color-foreground) 9%, transparent), transparent 70%)",
@@ -1469,22 +1588,7 @@ function FrameArt({
                 : undefined,
             }}
           >
-            <img
-              src={item.image}
-              alt=""
-              draggable={false}
-              decoding="async"
-              ref={(node) => {
-                if (node?.complete && node.naturalWidth > 0) node.dataset.loaded = "true";
-              }}
-              onLoad={(event) => {
-                event.currentTarget.dataset.loaded = "true";
-              }}
-              onError={(event) => {
-                event.currentTarget.dataset.failed = "true";
-              }}
-              className="pointer-events-none absolute inset-0 size-full select-none object-cover opacity-0 transition-opacity duration-500 data-[failed]:hidden data-[loaded]:opacity-100 motion-reduce:transition-none"
-            />
+            <RailFrameImage item={item} />
           </span>
           <span
             aria-hidden="true"
@@ -1686,7 +1790,7 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: Shape;
           <p className="font-semibold" style={{ fontSize: "1.18em", marginTop: "0.25em" }}>
             {item.title}
           </p>
-          {(item.artist || item.year) && <p>{[item.artist, item.year].filter(Boolean).join(", ")}</p>}
+          {item.year && <p>{item.year}</p>}
           {item.details && item.details.length > 0 && (
             <ul
               className="mt-[0.35em] border-t pt-[0.35em]"
@@ -1718,43 +1822,635 @@ function FrameBack({ item, shape, unit }: { item: PictureRailItem; shape: Shape;
 function fitUnit(shape: Shape) {
   if (typeof window === "undefined") return 280;
   const wide = window.innerWidth >= 768;
-  const maxW = wide ? Math.min(520, window.innerWidth * 0.46) : window.innerWidth * 0.78;
-  const maxH = wide ? Math.min(500, window.innerHeight * 0.64) : window.innerHeight * 0.4;
-  return Math.max(80, Math.min(maxW / shape.w, maxH / shape.h));
+  const maxW = wide ? Math.min(520, window.innerWidth * 0.46) : Math.max(160, window.innerWidth - 104);
+  const maxH = wide ? Math.min(500, window.innerHeight * 0.64) : Math.min(390, window.innerHeight * 0.48);
+  return Math.max(72, Math.min(maxW / shape.w, maxH / shape.h));
 }
 
-function Detail({
-  uid,
-  item,
-  shape,
-  index,
-  total,
-  labels,
-  reduced,
-  source,
-  renderDetailAction,
-  onLift,
-  onClose,
-}: {
+function setSheetOpenFlag(open: boolean) {
+  if (typeof document === "undefined") return;
+  if (open) {
+    document.body.dataset.ckSheetOpen = "true";
+  } else {
+    delete document.body.dataset.ckSheetOpen;
+  }
+  window.dispatchEvent(new CustomEvent("ck:sheet-toggle", { detail: open }));
+}
+
+interface DetailProps {
   uid: string;
-  item: PictureRailItem;
-  shape: Shape;
+  items: PictureRailItem[];
+  shapes: Shape[];
   index: number;
-  total: number;
   labels: PictureRailGalleryLabels;
   reduced: boolean;
   source: () => DOMRect | null;
   renderDetailAction?: (item: PictureRailItem, close: () => void) => React.ReactNode;
+  onEnquireItem?: (item: PictureRailItem, close: () => void) => void;
+  onNavigate: (nextIndex: number) => void;
   onLift: (lifted: boolean) => void;
   onClose: () => void;
-}) {
+}
+
+function Detail(props: DetailProps) {
+  const [isMobile, setIsMobile] = React.useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(max-width: 767px)").matches : false
+  );
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  if (isMobile) {
+    return <DetailMobileSheet {...props} />;
+  }
+  return <DetailDesktop {...props} />;
+}
+
+function DetailMobileSheet({
+  uid,
+  items,
+  shapes,
+  index,
+  labels,
+  reduced,
+  onEnquireItem,
+  onNavigate,
+  onLift,
+  onClose,
+}: DetailProps) {
+  const item = items[index];
+  const shape = shapes[index];
+  const total = items.length;
+  const dialogRef = React.useRef<HTMLDivElement | null>(null);
+  const closeRef = React.useRef<HTMLButtonElement | null>(null);
+  const [side, setSide] = React.useState<"front" | "back">("front");
+  const [unit, setUnit] = React.useState(() => (shape ? fitUnit(shape) : 200));
+  const [scale, setScale] = React.useState(1);
+  const [pan, setPan] = React.useState({ x: 0, y: 0 });
+  const [sheetY, setSheetY] = React.useState(0);
+  const [draggingSheet, setDraggingSheet] = React.useState(false);
+  const [slideDir, setSlideDir] = React.useState<"left" | "right" | null>(null);
+  const [sheetInstagramNote, setSheetInstagramNote] = React.useState<string | null>(null);
+  const sheetIgTimerRef = React.useRef<number | null>(null);
+  const closedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    return () => {
+      if (sheetIgTimerRef.current) window.clearTimeout(sheetIgTimerRef.current);
+    };
+  }, []);
+  const poppedRef = React.useRef(false);
+  const pushedRef = React.useRef(false);
+
+  const gesture = React.useRef({
+    mode: "" as "" | "pinch" | "pan" | "swipe" | "drag-sheet",
+    startX: 0,
+    startY: 0,
+    startPanX: 0,
+    startPanY: 0,
+    pinchStartDist: 0,
+    pinchStartScale: 1,
+    lastTapTime: 0,
+    lastTapX: 0,
+    lastTapY: 0,
+  });
+
+  const titleId = `${uid}-mobile-sheet-title`;
+
+  React.useEffect(() => {
+    if (!shape) return;
+    const onResize = () => setUnit(fitUnit(shape));
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [shape]);
+
+  const [prevIndex, setPrevIndex] = React.useState(index);
+  if (prevIndex !== index) {
+    setPrevIndex(index);
+    setScale(1);
+    setPan({ x: 0, y: 0 });
+    setSide("front");
+  }
+
+  // Preload adjacent images
+  React.useEffect(() => {
+    if (total <= 1) return;
+    const prevItem = items[(index - 1 + total) % total];
+    const nextItem = items[(index + 1) % total];
+    [prevItem, nextItem].forEach((adj) => {
+      if (!adj) return;
+      const img = new Image();
+      img.referrerPolicy = "no-referrer";
+      img.src = adj.driveId ? driveImg(adj.driveId, 800) : adj.image;
+    });
+  }, [index, total, items]);
+
+  const finishClose = React.useCallback(
+    (fromPopstate = false, skipHistoryBack = false) => {
+      if (closedRef.current) return;
+      closedRef.current = true;
+      setScale(1);
+      setPan({ x: 0, y: 0 });
+      if (
+        !fromPopstate &&
+        !skipHistoryBack &&
+        !poppedRef.current &&
+        window.history.state?.ckRailSheet === uid
+      ) {
+        poppedRef.current = true;
+        markClosingRailHistory();
+        window.history.back();
+      }
+      onClose();
+    },
+    [onClose, uid]
+  );
+
+  // Lock body scroll, hide global mobile action bar, push history state & handle back/popstate
+  React.useLayoutEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    setSheetOpenFlag(true);
+    onLift(true);
+    closeRef.current?.focus({ preventScroll: true });
+
+    if (!pushedRef.current && window.history.state?.ckRailSheet !== uid) {
+      pushedRef.current = true;
+      window.history.pushState({ ckRailSheet: uid }, "");
+    } else {
+      pushedRef.current = true;
+    }
+    const onPopState = () => {
+      if (!closedRef.current) {
+        poppedRef.current = true;
+        finishClose(true);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      document.body.style.overflow = prevOverflow;
+      setSheetOpenFlag(false);
+      onLift(false);
+    };
+  }, [uid, onLift, finishClose]);
+
+  // Escape & focus trap via document listener
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        finishClose(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const controls = [
+        ...(dialogRef.current?.querySelectorAll("button, a[href]") ?? []),
+      ].filter((node) => !(node as HTMLButtonElement).disabled) as HTMLElement[];
+      const first = controls[0];
+      const last = controls.at(-1);
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [finishClose]);
+
+  const stepItem = React.useCallback(
+    (delta: -1 | 1) => {
+      if (total <= 1) return;
+      setSlideDir(delta > 0 ? "left" : "right");
+      const next = (index + delta + total) % total;
+      onNavigate(next);
+      window.setTimeout(() => setSlideDir(null), 220);
+    },
+    [index, total, onNavigate]
+  );
+
+  const onStageTouchStart = (event: React.TouchEvent) => {
+    const g = gesture.current;
+    if (event.touches.length === 2) {
+      const t0 = event.touches[0];
+      const t1 = event.touches[1];
+      if (!t0 || !t1) return;
+      g.mode = "pinch";
+      g.pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      g.pinchStartScale = scale;
+      return;
+    }
+    if (event.touches.length === 1) {
+      const t = event.touches[0];
+      if (!t) return;
+      const now = performance.now();
+      const dt = now - g.lastTapTime;
+      const dist = Math.hypot(t.clientX - g.lastTapX, t.clientY - g.lastTapY);
+      if (dt < 300 && dist < 24) {
+        // Double tap toggles zoom
+        g.lastTapTime = 0;
+        if (scale > 1.05) {
+          setScale(1);
+          setPan({ x: 0, y: 0 });
+        } else {
+          setScale(2.25);
+          setPan({ x: 0, y: 0 });
+        }
+        g.mode = "";
+        return;
+      }
+      g.lastTapTime = now;
+      g.lastTapX = t.clientX;
+      g.lastTapY = t.clientY;
+      g.startX = t.clientX;
+      g.startY = t.clientY;
+      g.startPanX = pan.x;
+      g.startPanY = pan.y;
+      g.mode = scale > 1.02 ? "pan" : "";
+    }
+  };
+
+  const onStageTouchMove = (event: React.TouchEvent) => {
+    const g = gesture.current;
+    if (g.mode === "pinch" && event.touches.length === 2) {
+      const t0 = event.touches[0];
+      const t1 = event.touches[1];
+      if (!t0 || !t1 || g.pinchStartDist <= 0) return;
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const nextScale = clamp((dist / g.pinchStartDist) * g.pinchStartScale, 1, 3);
+      setScale(nextScale);
+      if (nextScale <= 1.02) setPan({ x: 0, y: 0 });
+      return;
+    }
+    if (event.touches.length !== 1) return;
+    const t = event.touches[0];
+    if (!t) return;
+    const dx = t.clientX - g.startX;
+    const dy = t.clientY - g.startY;
+
+    if (g.mode === "pan" && scale > 1.02) {
+      const maxPan = (scale - 1) * 140;
+      setPan({
+        x: clamp(g.startPanX + dx, -maxPan, maxPan),
+        y: clamp(g.startPanY + dy, -maxPan, maxPan),
+      });
+      return;
+    }
+
+    if (g.mode === "") {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        g.mode = "swipe";
+      } else if (dy > 12 && Math.abs(dy) > Math.abs(dx)) {
+        g.mode = "drag-sheet";
+        setDraggingSheet(true);
+      }
+    }
+
+    if (g.mode === "drag-sheet") {
+      setSheetY(Math.max(0, dy));
+    }
+  };
+
+  const onStageTouchEnd = (event: React.TouchEvent) => {
+    const g = gesture.current;
+    if (g.mode === "drag-sheet") {
+      setDraggingSheet(false);
+      if (sheetY > 120) {
+        finishClose(false);
+      } else {
+        setSheetY(0);
+      }
+    } else if (g.mode === "swipe" && event.changedTouches[0]) {
+      const dx = event.changedTouches[0].clientX - g.startX;
+      if (dx < -44) stepItem(1);
+      else if (dx > 44) stepItem(-1);
+    }
+    g.mode = "";
+  };
+
+  // Drag-down on sticky top bar
+  const onTopBarTouchStart = (event: React.TouchEvent) => {
+    const t = event.touches[0];
+    if (!t) return;
+    gesture.current.startY = t.clientY;
+    gesture.current.mode = "drag-sheet";
+    setDraggingSheet(true);
+  };
+  const onTopBarTouchMove = (event: React.TouchEvent) => {
+    if (gesture.current.mode !== "drag-sheet") return;
+    const t = event.touches[0];
+    if (!t) return;
+    setSheetY(Math.max(0, t.clientY - gesture.current.startY));
+  };
+  const onTopBarTouchEnd = () => {
+    if (gesture.current.mode !== "drag-sheet") return;
+    setDraggingSheet(false);
+    gesture.current.mode = "";
+    if (sheetY > 120) finishClose(false);
+    else setSheetY(0);
+  };
+
+  if (!item || !shape) return null;
+
+  const w = shape.w * unit;
+  const h = shape.h * unit;
+  const categoryShort =
+    item.categoryLabel === CATEGORY_LABELS.studio.singular
+      ? CATEGORY_LABELS.studio.short
+      : item.categoryLabel;
+  const metaLine = [item.year, categoryShort, item.sizeLabel].filter(Boolean).join(" · ");
+
+  return createPortal(
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      className="fixed inset-0 z-[450] flex flex-col h-[100dvh] bg-paper text-ink overscroll-contain"
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        transform: sheetY > 0 ? `translateY(${sheetY}px)` : undefined,
+        transition: draggingSheet || reduced ? "none" : "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)",
+      }}
+    >
+      {/* Sticky 56px Top Bar */}
+      <header
+        className="h-14 shrink-0 px-3 flex items-center justify-between border-b border-rule bg-paper"
+        onTouchStart={onTopBarTouchStart}
+        onTouchMove={onTopBarTouchMove}
+        onTouchEnd={onTopBarTouchEnd}
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={() => finishClose(false)}
+          className="inline-flex items-center gap-1 min-h-[44px] min-w-[44px] px-2 -ml-1 text-sm font-medium text-ink hover:text-accent cursor-pointer"
+        >
+          <ChevronLeft size={18} strokeWidth={1.6} aria-hidden="true" />
+          <span>Back to wall</span>
+        </button>
+
+        <span className="text-xs text-muted num font-medium" aria-live="polite">
+          {String(index + 1).padStart(2, "0")} of {String(total).padStart(2, "0")}
+        </span>
+
+        <span className="w-24 shrink-0" aria-hidden="true" />
+      </header>
+
+      {/* Image Stage: max-height 52dvh, centred, never clipped */}
+      <div
+        className="relative shrink-0 w-full flex items-center justify-center overflow-hidden bg-paper-2/50 border-b border-rule px-12 py-3"
+        style={{ height: "min(52dvh, 420px)", touchAction: "none" }}
+        onTouchStart={onStageTouchStart}
+        onTouchMove={onStageTouchMove}
+        onTouchEnd={onStageTouchEnd}
+      >
+        {total > 1 && (
+          <button
+            type="button"
+            aria-label="Previous artwork"
+            onClick={() => stepItem(-1)}
+            className="absolute left-2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-paper/90 border border-rule text-ink shadow-card cursor-pointer"
+          >
+            <ChevronLeft size={20} strokeWidth={1.6} />
+          </button>
+        )}
+
+        <div
+          data-mobile-stage="true"
+          className="relative flex items-center justify-center max-h-full"
+          style={{
+            width: w,
+            height: h,
+            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${scale})`,
+            transition:
+              reduced || scale !== 1
+                ? "none"
+                : slideDir
+                ? "opacity 180ms ease, transform 180ms ease"
+                : "transform 200ms ease",
+            boxShadow: "0 14px 34px -14px rgba(32, 24, 18, 0.32)",
+          }}
+        >
+          {side === "front" ? (
+            <div className="relative w-full h-full">
+              <FrameArt item={item} shape={shape} unit={unit} lit={0.85} />
+            </div>
+          ) : (
+            <div className="relative w-full h-full">
+              <FrameBack item={item} shape={shape} unit={unit} />
+            </div>
+          )}
+        </div>
+
+        {total > 1 && (
+          <button
+            type="button"
+            aria-label="Next artwork"
+            onClick={() => stepItem(1)}
+            className="absolute right-2 z-20 inline-flex items-center justify-center w-11 h-11 rounded-full bg-paper/90 border border-rule text-ink shadow-card cursor-pointer"
+          >
+            <ChevronRight size={20} strokeWidth={1.6} />
+          </button>
+        )}
+      </div>
+
+      {/* Scrollable Details Below Image */}
+      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+        <div className="space-y-1.5">
+          <h3
+            id={titleId}
+            className="font-display font-light text-ink leading-tight"
+            style={{ fontSize: "clamp(1.5rem, 2.2vw + 1rem, 2.125rem)" }}
+          >
+            {item.title}
+          </h3>
+          {metaLine && (
+            <p className="ck-pencil uppercase tracking-[0.08em] text-ink-2">
+              {metaLine}
+            </p>
+          )}
+          {item.description && (
+            <p className="ck-body text-sm pt-1">
+              {item.description}
+            </p>
+          )}
+        </div>
+
+        {/* Full-width 44px Segmented Control */}
+        <div
+          role="group"
+          aria-label={`${labels.front} / ${labels.back}`}
+          className="grid grid-cols-2 border border-rule bg-paper-2 p-1 gap-1 rounded-pill"
+        >
+          {(["front", "back"] as const).map((face) => {
+            const active = side === face;
+            return (
+              <button
+                key={face}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSide(face)}
+                className={`min-h-[44px] px-3 text-sm rounded-pill transition-colors cursor-pointer ${
+                  active ? "bg-ink text-paper font-medium" : "text-ink-2 hover:text-ink"
+                }`}
+              >
+                {face === "front" ? labels.front : labels.back}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Museum-Style Label View when Gallery label is selected */}
+        {side === "back" && (
+          <dl className="ck-stock border border-card-edge p-4 space-y-2.5 text-sm">
+            <div className="flex justify-between gap-4 border-b border-rule pb-2">
+              <dt className="ck-pencil">Title</dt>
+              <dd className="text-ink font-medium text-right">{item.title}</dd>
+            </div>
+            {item.year && (
+              <div className="flex justify-between gap-4 border-b border-rule pb-2">
+                <dt className="ck-pencil">Art form</dt>
+                <dd className="text-ink text-right">{item.year}</dd>
+              </div>
+            )}
+            {item.medium && (
+              <div className="flex justify-between gap-4 border-b border-rule pb-2">
+                <dt className="ck-pencil shrink-0">Medium</dt>
+                <dd className="text-ink-2 text-right">{item.medium}</dd>
+              </div>
+            )}
+            {item.sizeLabel && (
+              <div className="flex justify-between gap-4 border-b border-rule pb-2">
+                <dt className="ck-pencil">Size</dt>
+                <dd className="text-ink text-right num">{item.sizeLabel}</dd>
+              </div>
+            )}
+            {item.categoryLabel && (
+              <div className="flex justify-between gap-4">
+                <dt className="ck-pencil">Category</dt>
+                <dd className="text-ink text-right">{item.categoryLabel}</dd>
+              </div>
+            )}
+          </dl>
+        )}
+
+        {item.href && (
+          <div className="pt-1">
+            <a
+              href={item.href}
+              onClick={() => finishClose(false)}
+              className="ck-link-slate text-sm inline-flex items-center min-h-[44px]"
+            >
+              Read full story
+            </a>
+          </div>
+        )}
+      </div>
+
+      {/* Sticky Bottom Action Bar Inside Sheet */}
+      <div
+        className="shrink-0 border-t border-rule bg-paper px-4 pt-3 space-y-2"
+        style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}
+      >
+        {sheetInstagramNote && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-xs text-ink bg-paper-2 border-l-2 border-accent px-3 py-1.5"
+          >
+            {sheetInstagramNote}
+          </p>
+        )}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              if (onEnquireItem) {
+                onEnquireItem(item, () => finishClose(false, true));
+              } else {
+                finishClose(false);
+              }
+            }}
+            className="flex-1 inline-flex items-center justify-center gap-2 min-h-[48px] px-4 rounded-pill bg-ink text-paper text-sm font-medium cursor-pointer hover:bg-ink/90 transition-colors"
+          >
+            <MessageSquare size={16} strokeWidth={1.5} aria-hidden="true" />
+            <span>Enquire about this artwork</span>
+          </button>
+
+          {item.whatsappUrl && (
+            <a
+              href={item.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Enquire on WhatsApp"
+              className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-pill border border-ink text-ink hover:bg-ink hover:text-paper transition-colors"
+            >
+              <MessageCircle size={18} strokeWidth={1.5} />
+            </a>
+          )}
+
+          <button
+            type="button"
+            aria-label="Message on Instagram"
+            onClick={async () => {
+              const fallbackMsg = `Hello Chitrakatha,\nI'd like to enquire about: ${item.categoryLabel || CATEGORY_LABELS.studio.singular}\nArtwork: ${item.title}`;
+              const ok = await copyToClipboard(item.inquiryMessage || fallbackMsg);
+              if (sheetIgTimerRef.current) window.clearTimeout(sheetIgTimerRef.current);
+              setSheetInstagramNote(
+                ok
+                  ? "Message copied. Paste it in the chat and press send."
+                  : "Opening Instagram. Paste your enquiry details in chat."
+              );
+              sheetIgTimerRef.current = window.setTimeout(() => setSheetInstagramNote(null), 8000);
+              openExternalUrl(SITE_CONTACT.instagramDmUrl, true);
+            }}
+            className="inline-flex items-center justify-center min-w-[48px] min-h-[48px] rounded-pill border border-ink text-ink hover:bg-ink hover:text-paper transition-colors cursor-pointer"
+          >
+            <Instagram size={18} strokeWidth={1.5} />
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+function DetailDesktop({
+  uid,
+  items,
+  shapes,
+  index,
+  labels,
+  reduced,
+  source,
+  renderDetailAction,
+  onNavigate,
+  onLift,
+  onClose,
+}: DetailProps) {
+  const item = items[index];
+  const shape = shapes[index];
+  const total = items.length;
   const dialogRef = React.useRef(null as HTMLDivElement | null);
   const figureRef = React.useRef(null as HTMLDivElement | null);
   const spinRef = React.useRef(null as HTMLDivElement | null);
   const closeRef = React.useRef(null as HTMLButtonElement | null);
   const [side, setSide] = React.useState("front" as "front" | "back");
   const [shown, setShown] = React.useState(false);
-  const [unit, setUnit] = React.useState(() => fitUnit(shape));
+  const [unit, setUnit] = React.useState(() => (shape ? fitUnit(shape) : 280));
   const angle = React.useRef({
     value: 0,
     target: 0,
@@ -1766,9 +2462,26 @@ function Detail({
     startAngle: 0,
   });
   const closing = React.useRef(false);
+  const poppedRef = React.useRef(false);
+  const pushedRef = React.useRef(false);
   const titleId = `${uid}-detail-title`;
 
+  const [prevIndex, setPrevIndex] = React.useState(index);
+  if (prevIndex !== index) {
+    setPrevIndex(index);
+    setSide("front");
+  }
+
   React.useEffect(() => {
+    const a = angle.current;
+    a.value = 0;
+    a.target = 0;
+    a.velocity = 0;
+    if (spinRef.current) spinRef.current.style.transform = "rotateY(0deg)";
+  }, [index]);
+
+  React.useEffect(() => {
+    if (!shape) return;
     const onResize = () => setUnit(fitUnit(shape));
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
@@ -1816,18 +2529,76 @@ function Detail({
     [spin]
   );
 
+  const finishImmediateClose = React.useCallback(
+    (fromPopstate = false, skipHistoryBack = false) => {
+      if (
+        !fromPopstate &&
+        !skipHistoryBack &&
+        !poppedRef.current &&
+        window.history.state?.ckRailSheet === uid
+      ) {
+        poppedRef.current = true;
+        markClosingRailHistory();
+        window.history.back();
+      }
+      onClose();
+    },
+    [onClose, uid]
+  );
+
+  const dismiss = React.useCallback(
+    (fromPopstate = false, skipHistoryBack = false) => {
+      if (closing.current) return;
+      closing.current = true;
+      setShown(false);
+      const figure = figureRef.current;
+      const to = source();
+      if (!figure || !to || reduced || to.width === 0 || fromPopstate || skipHistoryBack) {
+        finishImmediateClose(fromPopstate, skipHistoryBack);
+        return;
+      }
+      const from = figure.getBoundingClientRect();
+      const scale = to.width / from.width;
+      const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+      const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+      const animation = figure.animate(
+        [
+          { transform: "none" },
+          { transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 30}px) scale(${(scale + 1) / 2})`, offset: 0.55 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+        ],
+        { duration: 560, easing: "cubic-bezier(.45,0,.55,1)", fill: "forwards" }
+      );
+      animation.onfinish = () => finishImmediateClose(false);
+    },
+    [source, reduced, finishImmediateClose]
+  );
+
   React.useLayoutEffect(() => {
     const figure = figureRef.current;
     const from = source();
     closeRef.current?.focus({ preventScroll: true });
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    setSheetOpenFlag(true);
+    if (!pushedRef.current) {
+      pushedRef.current = true;
+      window.history.pushState({ ckRailSheet: uid }, "");
+    }
+    const onPopState = () => {
+      if (!closing.current) {
+        poppedRef.current = true;
+        dismiss(true);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+
     let animation = null as Animation | null;
     if (figure && from && !reduced && from.width > 0) {
       const to = figure.getBoundingClientRect();
       const scale = from.width / to.width;
       const dx = from.left + from.width / 2 - (to.left + to.width / 2);
-      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      const dy = from.top + from.height / 2 - (to.top + from.height / 2);
       const lift = Math.min(90, Math.abs(dy) * 0.25 + 30);
       onLift(true);
       animation = figure.animate(
@@ -1847,52 +2618,43 @@ function Detail({
     const raf = requestAnimationFrame(() => setShown(true));
     const spinState = angle.current;
     return () => {
+      window.removeEventListener("popstate", onPopState);
       cancelAnimationFrame(raf);
       animation?.cancel();
       document.body.style.overflow = overflow;
+      setSheetOpenFlag(false);
       cancelAnimationFrame(spinState.raf);
       spinState.raf = 0;
       onLift(false);
     };
-  }, [source, reduced, onLift]);
-
-  const dismiss = React.useCallback(() => {
-    if (closing.current) return;
-    closing.current = true;
-    setShown(false);
-    const figure = figureRef.current;
-    const to = source();
-    if (!figure || !to || reduced || to.width === 0) {
-      onClose();
-      return;
-    }
-    const from = figure.getBoundingClientRect();
-    const scale = to.width / from.width;
-    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    const animation = figure.animate(
-      [
-        { transform: "none" },
-        { transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 30}px) scale(${(scale + 1) / 2})`, offset: 0.55 },
-        { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
-      ],
-      { duration: 560, easing: "cubic-bezier(.45,0,.55,1)", fill: "forwards" }
-    );
-    animation.onfinish = () => onClose();
-  }, [source, reduced, onClose]);
+  }, [source, reduced, onLift, uid, dismiss]);
 
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const dialog = dialogRef.current;
-      if (!dialog || dialog.contains(event.target as Node)) return;
+      if (!dialog) return;
       if (event.key === "Escape") {
         event.preventDefault();
-        dismiss();
-      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight")
-        turnTo(side === "front" ? "back" : "front");
-      else if (event.key === "Tab") {
-        const first = dialog.querySelector("button");
-        if (first) {
+        dismiss(false);
+      } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && total > 1) {
+        event.preventDefault();
+        onNavigate((index + (event.key === "ArrowRight" ? 1 : -1) + total) % total);
+      } else if (event.key === "Tab") {
+        const controls = [...dialog.querySelectorAll("button, a[href]")].filter(
+          (node) => !(node as HTMLButtonElement).disabled
+        ) as HTMLElement[];
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (!first || !last) return;
+        if (!dialog.contains(event.target as Node)) {
+          event.preventDefault();
+          first.focus();
+          return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
           first.focus();
         }
@@ -1900,37 +2662,36 @@ function Detail({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [dismiss, turnTo, side]);
+  }, [dismiss, index, total, onNavigate]);
 
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      dismiss();
-      return;
-    }
-    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
-      turnTo(side === "front" ? "back" : "front");
-      return;
-    }
-    if (event.key !== "Tab") return;
-    const controls = [...(dialogRef.current?.querySelectorAll("button, a[href]") ?? [])].filter(
-      (node) => !(node as HTMLButtonElement).disabled
-    ) as HTMLElement[];
-    const first = controls[0];
-    const last = controls.at(-1);
-    if (!first || !last) return;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  };
+  React.useEffect(() => {
+    const closeEventName = `${uid}-close-detail`;
+    const onCustomClose = (e: Event) => {
+      const skipBack = Boolean((e as CustomEvent<{ skipHistoryBack?: boolean }>).detail?.skipHistoryBack);
+      dismiss(false, skipBack);
+    };
+    window.addEventListener(closeEventName, onCustomClose);
+    return () => window.removeEventListener(closeEventName, onCustomClose);
+  }, [dismiss, uid]);
+
+  const closeDialog = React.useCallback(
+    (skipHistoryBack = false) => {
+      window.dispatchEvent(
+        new CustomEvent(`${uid}-close-detail`, { detail: { skipHistoryBack } })
+      );
+    },
+    [uid]
+  );
+
+  if (!item || !shape) return null;
 
   const w = shape.w * unit;
   const h = shape.h * unit;
-  const byline = [item.artist, item.year].filter(Boolean).join(", ");
+  const categoryShort =
+    item.categoryLabel === CATEGORY_LABELS.studio.singular
+      ? CATEGORY_LABELS.studio.short
+      : item.categoryLabel;
+  const metaLine = [item.year, categoryShort, item.sizeLabel].filter(Boolean).join(" · ");
 
   return createPortal(
     <div
@@ -1938,26 +2699,24 @@ function Detail({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-6 text-foreground"
-      onKeyDown={onKeyDown}
+      className="fixed inset-0 z-(--z-modal) flex items-center justify-center overflow-y-auto p-6 text-foreground"
     >
       <div
         aria-hidden="true"
-        className={`absolute inset-0 bg-background/90 backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none ${
+        className={`absolute inset-0 bg-paper/95 transition-opacity duration-300 motion-reduce:transition-none ${
           shown ? "opacity-100" : "opacity-0"
         }`}
-        onClick={dismiss}
+        onClick={() => dismiss(false)}
       />
       <button
         ref={closeRef}
         type="button"
-        onClick={dismiss}
-        className={`absolute right-5 top-5 z-10 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-medium tracking-wide text-muted-foreground outline-none transition-[opacity,color] duration-300 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${
-          shown ? "opacity-100" : "opacity-0"
-        }`}
+        onClick={() => dismiss(false)}
+        aria-label={labels.close}
+        className="fixed right-4 top-4 sm:right-6 sm:top-6 z-20 inline-flex items-center gap-2 min-h-[44px] rounded-full border border-rule bg-paper px-4 py-2 text-xs font-medium tracking-wide text-ink opacity-100 outline-none shadow-card transition-[color,background-color] duration-300 hover:bg-ink hover:text-paper focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none cursor-pointer"
       >
         {labels.close}
-        <X aria-hidden="true" className="size-3.5" strokeWidth={1.6} />
+        <X aria-hidden="true" className="size-4" strokeWidth={1.6} />
       </button>
       <div className="relative grid w-full max-w-5xl items-center justify-items-center gap-8 pt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-12">
         <div ref={figureRef} data-figure className="relative" style={{ width: w, height: h }}>
@@ -2016,22 +2775,21 @@ function Detail({
             shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
           }`}
         >
-          <p className="font-mono text-[11px] tracking-[0.2em] text-muted-foreground">
-            {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
-          </p>
-          <h3 id={titleId} className="font-serif text-3xl font-medium tracking-tight text-indigo-deep sm:text-4xl">
+          <h3 id={titleId} className="font-display text-3xl font-light text-ink sm:text-4xl">
             {item.title}
           </h3>
-          {byline && <p className="font-sans text-sm text-charcoal">{byline}</p>}
-          {item.tag && <p className="text-lg font-bold tabular-nums text-ochre-dark">{item.tag}</p>}
-          {item.details && item.details.length > 0 && (
-            <ul className="flex flex-wrap justify-center gap-2 md:justify-start">
-              {item.details.map((detail) => (
-                <li key={detail} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-                  {detail}
-                </li>
-              ))}
-            </ul>
+          <p className="text-xs text-muted num">
+            {String(index + 1).padStart(2, "0")} of {String(total).padStart(2, "0")}
+          </p>
+          {metaLine && (
+            <p className="font-sans text-xs uppercase tracking-[0.08em] text-ink-2">
+              {metaLine}
+            </p>
+          )}
+          {item.description && (
+            <p className="ck-body text-sm">
+              {item.description}
+            </p>
           )}
           <div
             role="group"
@@ -2044,7 +2802,7 @@ function Detail({
                 type="button"
                 aria-pressed={side === face}
                 onClick={() => turnTo(face)}
-                className={`relative rounded-[3px] pb-1.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-reduce:transition-none ${
+                className={`relative inline-flex items-center min-h-[44px] rounded-[3px] px-1 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background motion-reduce:transition-none cursor-pointer ${
                   side === face ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -2060,7 +2818,7 @@ function Detail({
           </div>
           {renderDetailAction && (
             <div className="pt-2 flex justify-center md:justify-start">
-              {renderDetailAction(item, dismiss)}
+              {renderDetailAction(item, () => closeDialog(true))}
             </div>
           )}
         </div>

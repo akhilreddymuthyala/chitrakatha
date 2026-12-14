@@ -13,8 +13,8 @@ export const ArtworkPage: React.FC = () => {
 
   useDocumentHead({
     title: artwork
-      ? `${artwork.title} (${artwork.artFormLabel}) — CHITRAKATHA`
-      : 'Artwork Not Found — CHITRAKATHA',
+      ? `${artwork.title} (${artwork.artFormLabel}), CHITRAKATHA`
+      : 'Artwork Not Found, CHITRAKATHA',
     description: artwork
       ? `${artwork.shortStory} Medium: ${artwork.medium}.`
       : 'Requested artwork exhibition plate could not be located.',
@@ -28,10 +28,6 @@ export const ArtworkPage: React.FC = () => {
           artform: artwork.artFormLabel,
           artMedium: artwork.medium,
           description: artwork.backstory,
-          creator: {
-            '@type': 'Person',
-            name: artwork.artistName,
-          },
         }
       : undefined,
   });
@@ -40,10 +36,9 @@ export const ArtworkPage: React.FC = () => {
     return (
       <Layout>
         <div className="ck-container pt-32 pb-24 space-y-6">
-          <p className="ck-meta text-vermilion">Archive Entry Not Found</p>
-          <h1 className="ck-heading-section text-charcoal">Artwork not found.</h1>
-          <Link to="/#gallery" className="ck-link-editorial text-sm uppercase tracking-[0.16em]">
-            <ArrowLeft size={15} /> Return to Gallery
+          <h1 className="ck-heading-section text-ink">Artwork not found.</h1>
+          <Link to="/#gallery" className="ck-link-slate text-sm">
+            <ArrowLeft size={15} strokeWidth={1.5} /> Return to gallery
           </Link>
         </div>
       </Layout>

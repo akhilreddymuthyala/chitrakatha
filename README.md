@@ -76,17 +76,21 @@ chitrakatha/
 | Command | Description |
 | --- | --- |
 | `npm run dev` | Start the Vite development server |
-| `npm run build` | Run TypeScript checks (`tsconfig.app.json` & `tsconfig.node.json`) and build `dist/` |
+| `npm run typecheck` | Run TypeScript typechecking (`tsconfig.app.json` & `tsconfig.node.json`) |
+| `npm run build` | Run TypeScript checks and build production bundle into `dist/` |
+| `npm run lint` | Run ESLint (TypeScript, React Hooks, and jsx-a11y rules) |
+| `npm run test:e2e` | Run Playwright end-to-end tests against `vite preview` |
+| `npm run verify` | Run `typecheck`, `lint`, `build`, and `test:e2e` |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint across the project |
 
-## Deploying on Render
+## Setup, build, deploy, environment variables
 
-This repository includes a [render.yaml](render.yaml) Blueprint configured as a Render **Static Site** (recommended for this frontend-only React + Vite SPA):
-
-1. Push the repository to GitHub/GitLab.
-2. In the Render dashboard, select **New + → Blueprint** (or **Static Site**) and connect the repository (`npm ci && npm run build`, publish directory `dist`, rewrite `/*` → `/index.html`).
-3. If deploying as a Render **Web Service** instead, set:
-   - **Build Command:** `npm ci && npm run build`
-   - **Start Command:** `npm run preview -- --host 0.0.0.0 --port $PORT` (or `npm start`)
-4. Optionally set `VITE_CONTACT_EMAIL`, `VITE_WHATSAPP_NUMBER`, and `VITE_INSTAGRAM_URL` in Render's Environment settings, then deploy.
+1. **Setup:** Run `npm ci` and copy `.env.example` to `.env.local` for local overrides.
+2. **Environment variables (Vercel & local):**
+   - `VITE_WHATSAPP_NUMBER` — Studio WhatsApp digits with country code (e.g. `91XXXXXXXXXX`). Hidden on the site when empty.
+   - `VITE_CONTACT_EMAIL` — Studio enquiry email address. Hidden on the site when empty.
+   - `VITE_INSTAGRAM_URL` — Public Instagram profile URL (defaults to `https://www.instagram.com/chitrakathaa__/`).
+   - `VITE_INSTAGRAM_DM_URL` — Direct Instagram DM thread URL (defaults to `https://ig.me/m/chitrakathaa__`).
+   - `SITE_URL` — Production canonical URL used when generating `sitemap.xml` / canonical links (e.g. `https://chitrakatha.vercel.app`).
+3. **Build & Verify:** Run `npm run verify` before pushing.
+4. **Deploy to Vercel:** Push to GitHub and import into Vercel (`vercel.json` configures SPA rewrites, immutable asset caching, and security headers). See [DEPLOY.md](DEPLOY.md) for the full release checklist and how to switch from Google Drive images to self-hosted assets via `DRIVE_ALT_BASE`.

@@ -1,15 +1,8 @@
-import artformKalamkariImg from '@/assets/images/artform-kalamkari.webp';
-import artformLippanImg from '@/assets/images/artform-lippan.webp';
-import artformDotMandalaImg from '@/assets/images/artform-dot-mandala.webp';
-import artformCanvasImg from '@/assets/images/artform-canvas.webp';
-import artformPastelImg from '@/assets/images/artform-pastel.webp';
-import artformWallMuralImg from '@/assets/images/artform-wall-mural.webp';
-import artformDiyAcrylicImg from '@/assets/images/artform-diy-acrylic.webp';
+import { DRIVE_IMAGES } from './driveImages';
 import type { ArtForm } from './types';
 
 /**
- * Modular art-form data covering all 7 expressions across 3 curatorial collections.
- * Explicitly separates verified traditional practices from contemporary interpretations.
+ * Seven artistic expressions showcased at Chitrakatha.
  */
 export const ART_FORMS: ArtForm[] = [
   {
@@ -17,8 +10,6 @@ export const ART_FORMS: ArtForm[] = [
     slug: 'kalamkari',
     number: '01',
     title: 'Kalamkari Style',
-    collection: 'heritage-folk',
-    collectionTitle: 'Heritage & Folk Expressions',
     classification: 'Traditional & Contemporary Adaptation',
     shortIntro:
       'Hand-drawn and block-printed textile narratives rooted in natural dyes, botanical motifs, and storytelling.',
@@ -38,19 +29,15 @@ export const ART_FORMS: ArtForm[] = [
     ],
     region: 'Andhra Pradesh & Telangana (traditional lineage)',
     image: {
-      url: artformKalamkariImg,
-      alt: 'Hand-drawn Kalamkari-inspired tree-of-life botanical textile in natural indigo, madder crimson, and ochre on raw handloom cotton',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.kalamkari.id,
+      alt: DRIVE_IMAGES.artForms.kalamkari.alt,
     },
-    featuredArtistIds: ['sample-artisan-1'],
   },
   {
     id: 'lippan-kaam',
     slug: 'lippan-kaam',
     number: '02',
     title: 'Lippan Kaam',
-    collection: 'heritage-folk',
-    collectionTitle: 'Heritage & Folk Expressions',
     classification: 'Traditional & Contemporary Adaptation',
     shortIntro:
       'Mud-and-mirror relief craft of Kutch, where hand-rolled clay geometry catches daylight through inlaid mirrors.',
@@ -70,19 +57,15 @@ export const ART_FORMS: ArtForm[] = [
     ],
     region: 'Kutch, Gujarat',
     image: {
-      url: artformLippanImg,
-      alt: 'Kutch Lippan Kaam mud-and-mirror relief artwork with chalky geometric clay coils and inlaid mirrors on terracotta ground',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.lippan.id,
+      alt: DRIVE_IMAGES.artForms.lippan.alt,
     },
-    featuredArtistIds: ['sample-artisan-2'],
   },
   {
     id: 'dot-mandala',
     slug: 'dot-mandala',
     number: '03',
     title: 'Dot Mandala Art (Pointillism)',
-    collection: 'heritage-folk',
-    collectionTitle: 'Heritage & Folk Expressions',
     classification: 'Contemporary Practice',
     shortIntro:
       'Meditative concentric compositions built dot by dot with disciplined rhythm, symmetry, and tonal balance.',
@@ -101,24 +84,20 @@ export const ART_FORMS: ArtForm[] = [
       'Concentric colour-temperature harmonies',
     ],
     image: {
-      url: artformDotMandalaImg,
-      alt: 'Contemporary Dot Mandala pointillism artwork on deep charcoal wood panel with saffron, ivory, and terracotta acrylic dots',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.dotMandala.id,
+      alt: DRIVE_IMAGES.artForms.dotMandala.alt,
     },
-    featuredArtistIds: ['sample-artisan-3'],
   },
   {
     id: 'canvas-painting',
     slug: 'canvas-painting',
     number: '04',
     title: 'Canvas Painting',
-    collection: 'studio-fine-art',
-    collectionTitle: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortIntro:
       'Original oil and acrylic compositions capturing architectural memory, monsoon light, colour, and human feeling.',
     detailedStory:
-      'Canvas painting at Chitrakatha brings forward contemporary studio voices who work with tactile brushwork, earthy Indian mineral palettes, and quiet narrative scenes—from sunlit sandstone courtyards to monsoon twilight over terracotta roofs.',
+      'Canvas painting at Chitrakatha brings forward contemporary studio voices who work with tactile brushwork, earthy Indian mineral palettes, and quiet narrative scenes—from sunlit sandstone courtyards to twilight lakes and lotus waters.',
     culturalContext:
       'Situated within modern Indian studio painting, balancing personal visual storytelling with timeless pigments like raw umber, ochre, burnt sienna, and deep indigo.',
     materials: [
@@ -132,29 +111,25 @@ export const ART_FORMS: ArtForm[] = [
       'Warm-cool shadow interplay',
     ],
     image: {
-      url: artformCanvasImg,
-      alt: 'Original contemporary Indian canvas painting depicting sunlit sandstone courtyard arches and terracotta steps in warm impasto brushwork',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.canvas.id,
+      alt: DRIVE_IMAGES.artForms.canvas.alt,
     },
-    featuredArtistIds: ['sample-artisan-1', 'sample-artisan-4'],
   },
   {
     id: 'pastel-drawing',
     slug: 'pastel-drawing',
     number: '05',
     title: 'Pastel Drawing',
-    collection: 'studio-fine-art',
-    collectionTitle: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortIntro:
       'Pure dry soft pastels layered delicately over textured cotton paper to hold fleeting atmosphere and dusk light.',
     detailedStory:
-      'In Pastel Drawing, unmediated dry pigment meets the tooth of handmade cotton rag paper. Without liquid binders dulling the surface, soft pastels preserve an intimate luminosity—ideal for morning river mist, quiet portraits, and contemplative light studies.',
+      'In Pastel Drawing, unmediated dry pigment meets the tooth of handmade cotton rag paper. Without liquid binders dulling the surface, soft pastels preserve an intimate luminosity—ideal for still water reflections, quiet portraits, and contemplative light studies.',
     culturalContext:
       'Celebrated for directness of touch where every fingertip blend and chalk stroke remains visibly alive beneath museum glazing.',
     materials: [
       'Artist-grade pure pigment soft pastels',
-      'Deckle-edged cotton rag & sanded archival paper',
+      'Deckle-edged cotton rag & dark archival paper',
       'Archival fixative and UV-filtered framing',
     ],
     techniques: [
@@ -163,26 +138,22 @@ export const ART_FORMS: ArtForm[] = [
       'Atmospheric edge softening',
     ],
     image: {
-      url: artformPastelImg,
-      alt: 'Soft pastel drawing of misty river ghats and wooden boats on textured deckle-edged cotton paper',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.pastel.id,
+      alt: DRIVE_IMAGES.artForms.pastel.alt,
     },
-    featuredArtistIds: ['sample-artisan-2', 'sample-artisan-4'],
   },
   {
     id: 'wall-paintings',
     slug: 'wall-paintings',
     number: '06',
     title: 'Wall Paintings',
-    collection: 'murals-experiences',
-    collectionTitle: 'Murals & Creative Experiences',
     classification: 'Spatial & Participatory Practice',
     shortIntro:
       'Site-specific hand-painted wall murals that transform quiet homes, courtyards, and studios into living narratives.',
     detailedStory:
-      'A hand-painted wall shifts the breath of an entire room. Working directly with architecture, natural window light, and lime or mineral wall surfaces, artists compose botanical vines, folk-inspired motifs, or serene tonal landscapes tailored to the space.',
+      'A hand-painted wall shifts the breath of an entire room or courtyard. Working directly with architecture, natural daylight, and lime or mineral wall surfaces, artists compose botanical trees, folk village stories, and geometric motifs tailored to the space.',
     culturalContext:
-      'Draws inspiration from India’s long relationship between painted walls and lived interiors, adapted thoughtfully for contemporary residential and hospitality architecture.',
+      'Draws inspiration from India’s long relationship between painted walls and lived interiors, adapted thoughtfully for contemporary residential and courtyard architecture.',
     materials: [
       'Low-VOC mineral & matte interior mural paints',
       'Breathable wall primers and matte sealants',
@@ -194,29 +165,25 @@ export const ART_FORMS: ArtForm[] = [
       'Protective matte surface sealing',
     ],
     image: {
-      url: artformWallMuralImg,
-      alt: 'Serene sunlit interior featuring a hand-painted botanical vine wall mural in sage, terracotta, and ochre above a teak bench',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.wall.id,
+      alt: DRIVE_IMAGES.artForms.wall.alt,
     },
-    featuredArtistIds: ['sample-artisan-3'],
   },
   {
     id: 'diy-acrylic',
     slug: 'diy-acrylic',
     number: '07',
     title: 'DIY Acrylic Painting',
-    collection: 'murals-experiences',
-    collectionTitle: 'Murals & Creative Experiences',
     classification: 'Spatial & Participatory Practice',
     shortIntro:
       'Curated beginner-friendly acrylic painting kits and guided creative activities designed to invite anyone into making.',
     detailedStory:
-      'Art stays alive when people can experience the brush themselves. DIY Acrylic Painting offers thoughtfully curated kits—pre-sketched cotton panels, heritage-inspired pigment palettes, bamboo brushes, and calm step-by-step visual guides for mindful making.',
+      'Art stays alive when people can experience the brush themselves. DIY Acrylic Painting offers thoughtfully curated kits and small-format studio panels—pre-sketched cotton surfaces, vibrant pigment palettes, brushes, and calm step-by-step visual guides for mindful making.',
     culturalContext:
       'A modern participatory creative experience built for unhurried weekends, family gatherings, and community workshops.',
     materials: [
       'Pre-sketched primed cotton canvas panel',
-      'Curated heritage-toned acrylic pigment jars',
+      'Curated heritage & studio acrylic pigment jars',
       'Round & flat wooden brushes + step-by-step guide',
     ],
     techniques: [
@@ -225,10 +192,8 @@ export const ART_FORMS: ArtForm[] = [
       'Accessible tonal layering for beginners',
     ],
     image: {
-      url: artformDiyAcrylicImg,
-      alt: 'Overhead flat-lay of a DIY acrylic painting kit with pre-sketched botanical canvas, pigment jars, brushes, and brass cup on linen',
-      isPlaceholder: false,
+      driveId: DRIVE_IMAGES.artForms.diyAcrylic.id,
+      alt: DRIVE_IMAGES.artForms.diyAcrylic.alt,
     },
-    featuredArtistIds: ['sample-artisan-3'],
   },
 ];

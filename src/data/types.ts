@@ -5,18 +5,16 @@ export type ArtFormClassification =
   | 'Studio Fine Art'
   | 'Spatial & Participatory Practice';
 
-export type CollectionKey =
-  | 'heritage-folk'
-  | 'studio-fine-art'
-  | 'murals-experiences';
+export interface DriveMediaRef {
+  driveId: string;
+  alt: string;
+}
 
 export interface ArtForm {
   id: string;
   slug: string;
   number: string;
   title: string;
-  collection: CollectionKey;
-  collectionTitle: string;
   classification: ArtFormClassification;
   shortIntro: string;
   detailedStory: string;
@@ -24,15 +22,25 @@ export interface ArtForm {
   materials: string[];
   techniques: string[];
   region?: string;
-  image: {
-    url: string;
-    alt: string;
-    isPlaceholder?: boolean;
-  };
-  featuredArtistIds: string[];
+  image: DriveMediaRef;
 }
 
-export type ArtworkStatus = 'Available' | 'Sold' | 'Commission Available';
+export type ArtworkCategory = 'studio' | 'wall-painting';
+
+export const CATEGORY_LABELS = {
+  studio: {
+    plural: 'Studio Paintings',
+    singular: 'Studio Painting',
+    short: 'Studio',
+    optionLabel: 'Studio painting',
+  },
+  'wall-painting': {
+    plural: 'Wall Paintings',
+    singular: 'Wall Painting',
+    short: 'Wall',
+    optionLabel: 'Wall painting',
+  },
+} as const;
 
 export interface Artwork {
   id: string;
@@ -40,8 +48,8 @@ export interface Artwork {
   title: string;
   artFormSlug: string;
   artFormLabel: string;
-  artistId: string;
-  artistName: string;
+  category: ArtworkCategory;
+  categoryLabel: (typeof CATEGORY_LABELS)[ArtworkCategory]['singular'];
   medium: string;
   region?: string;
   classification: ArtFormClassification;
@@ -49,56 +57,24 @@ export interface Artwork {
   backstory: string;
   culturalBackground: string;
   materialsAndTechniques: string[];
+  size?: string;
   dimensions: string;
   framingInfo: string;
-  priceInr: number | null;
-  priceNote: string;
-  status: ArtworkStatus;
-  isIllustrativeSample: boolean;
-  primaryImage: {
-    url: string;
-    alt: string;
+  primaryImage: DriveMediaRef & {
     aspectRatio: 'portrait' | 'landscape' | 'square';
-    isPlaceholder?: boolean;
   };
-  processImages: Array<{
-    url: string;
-    alt: string;
-    caption: string;
-    isPlaceholder?: boolean;
-  }>;
-}
-
-export interface Artist {
-  id: string;
-  slug: string;
-  name: string;
-  isIllustrativeProfile: boolean;
-  roleLabel: string;
-  region: string;
-  artForms: string[];
-  shortBio: string;
-  story: string;
-  voiceQuote: string;
-  portraitImage: {
-    url: string;
-    alt: string;
-    isPlaceholder?: boolean;
-  };
+  processImages: Array<
+    DriveMediaRef & {
+      caption: string;
+    }
+  >;
 }
 
 export interface CreationStage {
   number: string;
   title: string;
   artForm: string;
-  description: string;
-  artistNote: string;
-  materials: string[];
-  image: {
-    url: string;
-    alt: string;
-    isPlaceholder?: boolean;
-  };
+  image: DriveMediaRef;
 }
 
 export interface NavItem {
