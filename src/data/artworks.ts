@@ -1,5 +1,5 @@
 import { DRIVE_IMAGES } from './driveImages';
-import type { Artwork } from './types';
+import { CATEGORY_LABELS, type Artwork } from './types';
 
 /**
  * Curated exhibition works for Stories on Canvas (Vedika 04).
@@ -13,17 +13,17 @@ export const ARTWORKS: Artwork[] = [
     title: 'Lord Ganesha in Folk Border', // TODO(client): Confirm exact artwork title (lordGanesh.jpeg)
     artFormSlug: 'kalamkari',
     artFormLabel: 'Kalamkari Style',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Hand-drawn ink and mineral-toned pigments on paper',
     region: 'Kalamkari-inspired narrative border',
     classification: 'Traditional & Contemporary Adaptation',
     shortStory:
-      'Warm ochre and crimson Ganesha composition encircled by miniature processional elephants and floral bands.',
+      'Warm ochre Ganesha framed by miniature elephants and floral borders.',
     backstory:
       'Painted with fine border detailing, this piece pairs a serene central Ganesha motif with layered geometric triangles and rhythmic elephant friezes.',
     culturalBackground:
-      'Draws on temple-border visual pacing and devotional iconography translated for quiet indoor tabletop display.',
+      'Draws on temple-border visual pacing and devotional iconography translated for quiet indoor studio display.',
     materialsAndTechniques: [
       'Archival cotton paper',
       'Fine ink contour linework',
@@ -31,7 +31,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A3', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A3',
-    framingInfo: 'Suitable for tabletop display or matted wall framing.',
+    framingInfo: 'Suitable for studio display or matted wall framing.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[0].id,
       alt: DRIVE_IMAGES.gallery[0].alt,
@@ -51,13 +51,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Sacred Kalyanam in Mirror Border', // TODO(client): Confirm exact artwork title (kalynam.jpeg)
     artFormSlug: 'lippan-kaam',
     artFormLabel: 'Lippan Kaam',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Fine ink linework framed with hand-set mirror border on crimson ground',
     region: 'Kalamkari & Mirror-Work Adaptation',
     classification: 'Traditional & Contemporary Adaptation',
     shortStory:
-      'Intricate ceremonial ink linework beneath a carved mandapa arch, framed by triangular and circular mirrors.',
+      'Ceremonial ink linework under a mandapa arch with mirror borders.',
     backstory:
       'Combines patient narrative ink drawing with a deep madder-red border inlaid with hand-placed abhla mirrors that catch ambient daylight.',
     culturalBackground:
@@ -69,7 +69,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A3', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A3',
-    framingInfo: 'Framed tabletop or wall-mounted presentation.',
+    framingInfo: 'Framed studio or wall-mounted presentation.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[1].id,
       alt: DRIVE_IMAGES.gallery[1].alt,
@@ -83,13 +83,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Peacock Under the Scalloped Arch', // TODO(client): Confirm exact artwork title (peacock.jpeg)
     artFormSlug: 'kalamkari',
     artFormLabel: 'Kalamkari Style',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Ink and rich pigment washes on textured paper',
     region: 'Heritage Ornamental Study',
     classification: 'Traditional & Contemporary Adaptation',
     shortStory:
-      'An emerald and sapphire peacock resting on a carved balcony beneath a sunlit ochre arch.',
+      'Emerald peacock resting on a carved balcony beneath a scalloped arch.',
     backstory:
       'Framed by deep indigo foliage and delicate gold-ochre scalloped lines, this study celebrates the regal poise of the peacock motif.',
     culturalBackground:
@@ -101,7 +101,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A4', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A4',
-    framingInfo: 'Ideal as a framed tabletop accent or study desk piece.',
+    framingInfo: 'Ideal as a framed studio accent or study desk piece.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[2].id,
       alt: DRIVE_IMAGES.gallery[2].alt,
@@ -115,13 +115,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Twilight Over Mountain Lake', // TODO(client): Confirm exact artwork title (mountains.jpeg)
     artFormSlug: 'canvas-painting',
     artFormLabel: 'Canvas Painting',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Acrylic on stretched canvas',
     region: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortStory:
-      'Dusk settles over blue mountain ridges and still lakeside water beside a warm glowing tent.',
+      'Dusk settles over blue mountain ridges and a glowing lakeside tent.',
     backstory:
       'Layered acrylic brushwork captures the fleeting warmth of sunset gold meeting cool twilight blues across calm water.',
     culturalBackground:
@@ -147,13 +147,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Lotus Waters and Wooden Boats', // TODO(client): Confirm exact artwork title (Boat.jpeg)
     artFormSlug: 'canvas-painting',
     artFormLabel: 'Canvas Painting',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Acrylic painting on canvas board',
     region: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortStory:
-      'Three weathered wooden boats resting gently beside blooming pink lotuses along a shaded riverbank.',
+      'Three weathered wooden boats drifting past pink lotuses on calm water.',
     backstory:
       'Built with rich cobalt ripples and warm timber tones, evoking the unhurried stillness of morning backwaters.',
     culturalBackground:
@@ -165,7 +165,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A4', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A4',
-    framingInfo: 'Compact tabletop scale; suitable for wooden easel or frame.',
+    framingInfo: 'Compact studio scale; suitable for wooden easel or frame.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[4].id,
       alt: DRIVE_IMAGES.gallery[4].alt,
@@ -185,13 +185,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Classical Grace on Dark Paper', // TODO(client): Confirm exact artwork title (women.jpeg)
     artFormSlug: 'pastel-drawing',
     artFormLabel: 'Pastel Drawing',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'White dry pastel and charcoal pencil on black paper',
     region: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortStory:
-      'Delicate white dry-pigment highlights illuminate traditional jewellery, floral braids, and a blooming lotus.',
+      'Delicate white pastel highlights illuminate traditional jewellery and a lotus.',
     backstory:
       'Working in reverse tonal light on deep black paper, every gentle smudge and fine highlight carves luminous grace out of shadow.',
     culturalBackground:
@@ -203,7 +203,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A4', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A4',
-    framingInfo: 'Mounted beneath protective glass for tabletop or wall display.',
+    framingInfo: 'Mounted beneath protective glass for studio or wall display.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[5].id,
       alt: DRIVE_IMAGES.gallery[5].alt,
@@ -217,13 +217,13 @@ export const ARTWORKS: Artwork[] = [
     title: 'Still Ripples at Dusk', // TODO(client): Confirm exact artwork title (ducks.jpeg)
     artFormSlug: 'pastel-drawing',
     artFormLabel: 'Pastel Drawing',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Monochrome soft pastel & charcoal on textured paper',
     region: 'Studio Fine Art',
     classification: 'Studio Fine Art',
     shortStory:
-      'Two ducks gliding across silver-lit concentric water ripples in quiet monochrome stillness.',
+      'Two ducks gliding across silver concentric ripples at dusk.',
     backstory:
       'A study in restraint—using only soft black and white dry pigment to capture the shimmer of late evening light across dark water.',
     culturalBackground:
@@ -235,7 +235,7 @@ export const ARTWORKS: Artwork[] = [
     ],
     size: 'A4', // TODO(client): Confirm size (A5-A1)
     dimensions: 'A4',
-    framingInfo: 'Compact tabletop frame ready.',
+    framingInfo: 'Compact studio frame ready.',
     primaryImage: {
       driveId: DRIVE_IMAGES.gallery[6].id,
       alt: DRIVE_IMAGES.gallery[6].alt,
@@ -249,15 +249,15 @@ export const ARTWORKS: Artwork[] = [
     title: 'Crimson Web Studio Duo', // TODO(client): Confirm exact artwork title (spiderman.jpeg)
     artFormSlug: 'diy-acrylic',
     artFormLabel: 'DIY Acrylic Painting',
-    category: 'tabletop',
-    categoryLabel: 'Tabletop Painting',
+    category: 'studio',
+    categoryLabel: CATEGORY_LABELS.studio.singular,
     medium: 'Acrylic paint on paired square canvas panels',
-    region: 'Guided Acrylic & Custom Tabletop',
+    region: 'Guided Acrylic & Custom Studio',
     classification: 'Spatial & Participatory Practice',
     shortStory:
-      'Paired crimson and charcoal graphic acrylic panels showcasing bold colour-blocking and crisp radial linework.',
+      'Paired crimson and charcoal acrylic panels with crisp radial linework.',
     backstory:
-      'Demonstrates how clean pre-sketched radial geometry and vibrant acrylic fills create striking small-format tabletop gifts and DIY studio projects.',
+      'Demonstrates how clean pre-sketched radial geometry and vibrant acrylic fills create striking small-format studio gifts and DIY projects.',
     culturalBackground:
       'Contemporary participatory acrylic practice open to custom themes and small-space display.',
     materialsAndTechniques: [
@@ -282,12 +282,12 @@ export const ARTWORKS: Artwork[] = [
     artFormSlug: 'wall-paintings',
     artFormLabel: 'Wall Paintings',
     category: 'wall-painting',
-    categoryLabel: 'Wall Painting',
+    categoryLabel: CATEGORY_LABELS['wall-painting'].singular,
     medium: 'Weather-resistant exterior mineral & acrylic mural paint on terracotta wall',
     region: 'Site-Specific Courtyard Mural',
     classification: 'Spatial & Participatory Practice',
     shortStory:
-      'An expansive terracotta courtyard wall brought to life with white folk trees, bullock carts, and village dwellings.',
+      'Terracotta courtyard wall painted with white folk trees and village homes.',
     backstory:
       'Hand-painted across adjoining garden walls, the narrative wraps around planters and seating to turn an everyday courtyard into a living folk story.',
     culturalBackground:
@@ -325,12 +325,12 @@ export const ARTWORKS: Artwork[] = [
     artFormSlug: 'dot-mandala',
     artFormLabel: 'Dot Mandala Art (Pointillism)',
     category: 'wall-painting',
-    categoryLabel: 'Wall Painting',
+    categoryLabel: CATEGORY_LABELS['wall-painting'].singular,
     medium: 'Terracotta-toned mineral pigment linework on cream masonry pillar',
     region: 'Site-Specific Architectural Motif',
     classification: 'Contemporary Practice',
     shortStory:
-      'Symmetrical interlacing kolam and mandala geometry wrapping cleanly around an architectural corner.',
+      'Symmetrical kolam and mandala geometry wrapping around an architectural pillar.',
     backstory:
       'Mapped symmetrically across intersecting pillar faces so geometric petals and corner borders greet visitors from every angle.',
     culturalBackground:
@@ -363,12 +363,12 @@ export const ARTWORKS: Artwork[] = [
     artFormSlug: 'wall-paintings',
     artFormLabel: 'Wall Paintings',
     category: 'wall-painting',
-    categoryLabel: 'Wall Painting',
+    categoryLabel: CATEGORY_LABELS['wall-painting'].singular,
     medium: 'Terracotta red mural pigment on breathable cream exterior wall',
     region: 'Site-Specific Architectural Mural',
     classification: 'Spatial & Participatory Practice',
     shortStory:
-      'A flourishing Tree of Life sheltering a decorated bull motif, framed by rhythmic leaf borders.',
+      'Flourishing Tree of Life sheltering a bull within leaf borders.',
     backstory:
       'Designed specifically around the ventilated latticework of an outdoor boundary wall, balancing open negative space with bold terracotta silhouettes.',
     culturalBackground:

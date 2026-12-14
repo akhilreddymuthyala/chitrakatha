@@ -1,3 +1,4 @@
+import { CATEGORY_LABELS } from '@/data/types';
 import {
   buildInquiryMessage,
   buildWhatsAppUrlFromMessage,
@@ -24,7 +25,7 @@ export function buildWhatsAppInquiryUrl(payload: WhatsAppInquiryPayload): string
     (payload.type === 'commission'
       ? 'Customised Order'
       : payload.type === 'artwork'
-        ? 'Tabletop Painting'
+        ? CATEGORY_LABELS.studio.singular
         : 'Studio Enquiry');
 
   const message = buildInquiryMessage({

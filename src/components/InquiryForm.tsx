@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, X } from 'lucide-react';
 import { ART_FORMS } from '@/data/artForms';
 import { SITE_CONTACT } from '@/data/siteConfig';
+import { CATEGORY_LABELS } from '@/data/types';
 import {
   buildEmailInquiryUrl,
   buildInquiryOutput,
@@ -16,8 +17,8 @@ import {
 } from '@/lib/inquiry';
 
 export type InquiryTypeOption =
-  | 'Tabletop painting'
-  | 'Wall painting'
+  | (typeof CATEGORY_LABELS)['studio']['optionLabel']
+  | (typeof CATEGORY_LABELS)['wall-painting']['optionLabel']
   | 'Custom order';
 
 export const INQUIRY_TYPES: readonly {
@@ -25,8 +26,16 @@ export const INQUIRY_TYPES: readonly {
   label: string;
   shortLabel: string;
 }[] = [
-  { value: 'Tabletop painting', label: 'Tabletop painting', shortLabel: 'Tabletop' },
-  { value: 'Wall painting', label: 'Wall painting', shortLabel: 'Wall' },
+  {
+    value: CATEGORY_LABELS.studio.optionLabel,
+    label: CATEGORY_LABELS.studio.optionLabel,
+    shortLabel: CATEGORY_LABELS.studio.short,
+  },
+  {
+    value: CATEGORY_LABELS['wall-painting'].optionLabel,
+    label: CATEGORY_LABELS['wall-painting'].optionLabel,
+    shortLabel: CATEGORY_LABELS['wall-painting'].short,
+  },
   { value: 'Custom order', label: 'Custom order', shortLabel: 'Custom' },
 ];
 
@@ -34,6 +43,15 @@ export const SIZE_OPTIONS = ['A5', 'A4', 'A3', 'A2', 'A1', 'Custom size'] as con
 export type SizeOption = (typeof SIZE_OPTIONS)[number];
 
 const DEFAULT_ART_FORM = 'Not sure yet';
+
+const MESSAGE_PLACEHOLDERS: Record<InquiryTypeOption, string> = {
+  'Studio painting': 'e.g. An A3 peacock painting for my living room.',
+  'Wall painting': 'e.g. A folk-art mural for my balcony wall, about 8 x 10 ft.',
+  'Custom order': 'e.g. A family portrait in Kalamkari style, A2, as a gift.',
+};
+
+const ARTWORK_MESSAGE_PLACEHOLDER =
+  'e.g. Is this still available in A3? Can I get it framed?';
 
 const WhatsAppGlyph: React.FC<{ size?: number }> = ({ size = 17 }) => (
   <svg
@@ -120,9 +138,9 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 }) => {
   const baseId = useId();
   const [inquiryType, setInquiryType] = useState<InquiryTypeOption>(
-    preselectedType || 'Tabletop painting'
+    preselectedType || CATEGORY_LABELS.studio.optionLabel
   );
-  const [size, setSize] = useState<string>(preselectedSize || 'A3');
+  const [size, setSize] = useState<string>(preselectedSize || '');
   const [wallDimensions, setWallDimensions] = useState('');
   const [selectedArtForm, setSelectedArtForm] = useState<string>(
     preselectedArtForm || artFormTitle || DEFAULT_ART_FORM
@@ -140,13 +158,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
   const visibleChip = dismissedChip ? undefined : derivedChip;
 
   const [message, setMessage] = useState(() => {
-    if (incomingArtworkTitle) {
-      const formLabel = preselectedArtForm || artFormTitle;
-      return formLabel
-        ? `I'd like to enquire about "${incomingArtworkTitle}" (${formLabel}).`
-        : `I'd like to enquire about "${incomingArtworkTitle}".`;
-    }
-    if (artFormTitle) {
+    if (artFormTitle && !incomingArtworkTitle) {
       return `I am interested in a bespoke ${artFormTitle} piece.`;
     }
     return '';
@@ -197,8 +209,6 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
   if (prevArtworkTitle !== preselectedArtworkTitle) {
     setPrevArtworkTitle(preselectedArtworkTitle);
     if (preselectedArtworkTitle) {
-      const formLabel = preselectedArtForm ? ` in ${preselectedArtForm}` : '';
-      setMessage(`I'd like to enquire about "${preselectedArtworkTitle}"${formLabel}.`);
       setFieldErrors((prev) => ({ ...prev, message: undefined }));
       setToast(null);
     }
@@ -210,8 +220,11 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
     };
   }, []);
 
-  const isWallType = inquiryType === 'Wall painting';
+  const isWallType = inquiryType === CATEGORY_LABELS['wall-painting'].optionLabel;
   const showArtFormField = !effectiveArtworkTitle;
+  const messagePlaceholder = effectiveArtworkTitle
+    ? ARTWORK_MESSAGE_PLACEHOLDER
+    : MESSAGE_PLACEHOLDERS[inquiryType];
 
   const { fullMessage, urlMessage, subject } = buildInquiryOutput({
     inquiryType,
@@ -327,27 +340,21 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
 
   return (
     <div className="ck-stock-framed p-6 sm:p-8 md:p-10 space-y-6">
-      <div className="relative z-10 space-y-3 border-b border-ink pb-4">
-        <h3 className="font-display text-2xl md:text-3xl font-light text-ink">
-          Tell us what you have in mind
-        </h3>
-
-        {visibleChip && (
-          <div className="pt-0.5">
-            <span className="inline-flex items-center gap-2 rounded-pill border border-ink/30 bg-paper px-3 py-1.5 text-sm text-ink">
-              <span>{visibleChip}</span>
-              <button
-                type="button"
-                onClick={handleClearContextChip}
-                aria-label="Clear enquiry selection"
-                className="inline-flex items-center justify-center w-6 h-6 -mr-1 rounded-full text-ink-2 hover:bg-ink hover:text-paper transition-colors cursor-pointer"
-              >
-                <X size={14} strokeWidth={1.75} aria-hidden="true" />
-              </button>
-            </span>
-          </div>
-        )}
-      </div>
+      {visibleChip && (
+        <div className="relative z-10 pb-3 border-b border-rule">
+          <span className="inline-flex items-center gap-2 rounded-pill border border-ink/30 bg-paper px-3 py-1.5 text-sm text-ink">
+            <span>{visibleChip}</span>
+            <button
+              type="button"
+              onClick={handleClearContextChip}
+              aria-label="Clear enquiry selection"
+              className="inline-flex items-center justify-center w-6 h-6 -mr-1 rounded-full text-ink-2 hover:bg-ink hover:text-paper transition-colors cursor-pointer"
+            >
+              <X size={14} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </span>
+        </div>
+      )}
 
       <form
         onSubmit={(e) => {
@@ -403,14 +410,14 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
           {isWallType ? (
             <div className="space-y-1.5">
               <label htmlFor={wallId} className="block text-sm font-medium text-ink">
-                Wall size or location (optional)
+                Wall size or location
               </label>
               <input
                 id={wallId}
                 type="text"
                 value={wallDimensions}
                 onChange={(e) => setWallDimensions(e.target.value)}
-                placeholder="e.g. 10 × 8 ft living room wall"
+                placeholder="e.g. Living room wall, 8 x 10 ft"
                 className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
               />
             </div>
@@ -428,6 +435,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 }}
                 className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
               >
+                <option value="">Choose a size</option>
                 {SIZE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
                     {opt}
@@ -440,7 +448,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
           {showArtFormField && (
             <div className="space-y-1.5">
               <label htmlFor={artFormId} className="block text-sm font-medium text-ink">
-                Art form (optional)
+                Art form
               </label>
               <select
                 id={artFormId}
@@ -479,7 +487,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 setFieldErrors((prev) => ({ ...prev, name: undefined }));
               }
             }}
-            placeholder="Your full name"
+            placeholder="Your name"
             required
             aria-invalid={Boolean(fieldErrors.name)}
             aria-describedby={fieldErrors.name ? nameErrorId : undefined}
@@ -513,7 +521,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 setFieldErrors((prev) => ({ ...prev, message: undefined }));
               }
             }}
-            placeholder="e.g. I'd love an A3 painting of a peacock for my living room."
+            placeholder={messagePlaceholder}
             required
             aria-invalid={Boolean(fieldErrors.message)}
             aria-describedby={fieldErrors.message ? messageErrorId : undefined}
@@ -537,7 +545,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor={contactId} className="block text-sm font-medium text-ink">
-                  Email or phone (optional)
+                  Email or phone
                 </label>
                 <button
                   type="button"
@@ -557,7 +565,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
                 autoComplete="email"
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
-                placeholder="Email address or +91 98..."
+                placeholder="Email or phone"
                 className="ck-input-ruled min-h-[44px] text-base sm:text-[15px]"
               />
             </div>
@@ -567,7 +575,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
               onClick={() => setContactOpen(true)}
               className="inline-flex items-center min-h-[44px] text-sm text-ink-2 underline underline-offset-4 hover:text-ink cursor-pointer"
             >
-              + Add email or phone (optional)
+              + Add email or phone
             </button>
           )}
         </div>
@@ -697,7 +705,7 @@ export const InquiryForm: React.FC<InquiryFormProps> = ({
           )}
 
           <p className="text-sm text-muted text-center leading-relaxed">
-            Opens the app with your message ready. Nothing is sent until you press send there.
+            Opens WhatsApp or Instagram with your message ready.
           </p>
         </div>
       </form>

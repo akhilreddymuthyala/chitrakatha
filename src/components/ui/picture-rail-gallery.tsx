@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Instagram, MessageCircle, MessageSquare, X } from "lucide-react";
 import { driveImg, driveImgFallback, driveImgSrcSet } from "@/data/driveImages";
 import { SITE_CONTACT } from "@/data/siteConfig";
+import { CATEGORY_LABELS } from "@/data/types";
 import { copyToClipboard, openExternalUrl } from "@/lib/inquiry";
 import { markClosingRailHistory } from "@/lib/navigation";
 
@@ -2166,7 +2167,9 @@ function DetailMobileSheet({
   const w = shape.w * unit;
   const h = shape.h * unit;
   const categoryShort =
-    item.categoryLabel === "Tabletop Painting" ? "Tabletop" : item.categoryLabel;
+    item.categoryLabel === CATEGORY_LABELS.studio.singular
+      ? CATEGORY_LABELS.studio.short
+      : item.categoryLabel;
   const metaLine = [item.year, categoryShort, item.sizeLabel].filter(Boolean).join(" · ");
 
   return createPortal(
@@ -2403,7 +2406,7 @@ function DetailMobileSheet({
             type="button"
             aria-label="Message on Instagram"
             onClick={async () => {
-              const fallbackMsg = `Hello Chitrakatha,\nI'd like to enquire about: ${item.categoryLabel || "Tabletop Painting"}\nArtwork: ${item.title}`;
+              const fallbackMsg = `Hello Chitrakatha,\nI'd like to enquire about: ${item.categoryLabel || CATEGORY_LABELS.studio.singular}\nArtwork: ${item.title}`;
               const ok = await copyToClipboard(item.inquiryMessage || fallbackMsg);
               if (sheetIgTimerRef.current) window.clearTimeout(sheetIgTimerRef.current);
               setSheetInstagramNote(
@@ -2684,7 +2687,11 @@ function DetailDesktop({
 
   const w = shape.w * unit;
   const h = shape.h * unit;
-  const byline = item.year ?? "";
+  const categoryShort =
+    item.categoryLabel === CATEGORY_LABELS.studio.singular
+      ? CATEGORY_LABELS.studio.short
+      : item.categoryLabel;
+  const metaLine = [item.year, categoryShort, item.sizeLabel].filter(Boolean).join(" · ");
 
   return createPortal(
     <div
@@ -2774,24 +2781,15 @@ function DetailDesktop({
           <p className="text-xs text-muted num">
             {String(index + 1).padStart(2, "0")} of {String(total).padStart(2, "0")}
           </p>
-          {byline && (
+          {metaLine && (
             <p className="font-sans text-xs uppercase tracking-[0.08em] text-ink-2">
-              {byline}
+              {metaLine}
             </p>
           )}
-          {item.tag && (
-            <p className="text-xs font-medium uppercase tracking-[0.1em] text-accent">
-              {item.tag}
+          {item.description && (
+            <p className="ck-body text-sm">
+              {item.description}
             </p>
-          )}
-          {item.details && item.details.length > 0 && (
-            <ul className="flex flex-wrap justify-center gap-2 md:justify-start">
-              {item.details.map((detail) => (
-                <li key={detail} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-                  {detail}
-                </li>
-              ))}
-            </ul>
           )}
           <div
             role="group"

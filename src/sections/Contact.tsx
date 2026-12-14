@@ -42,13 +42,13 @@ export const Contact: React.FC<ContactProps> = ({
       aria-labelledby="contact-heading"
       className="ck-section bg-paper-2"
     >
-      <div className="ck-container space-y-12 md:space-y-14">
+      <div className="ck-container space-y-8 md:space-y-10">
         <SectionReveal>
           <div id="contact-heading">
             <SectionHeading
               roomNumber="07"
               title="Every story begins with a conversation."
-              subtitle="Whether you are drawn to an artwork, curious about an artistic tradition, or considering a bespoke commission for your space, reach us through one unified desk below."
+              subtitle="Tell us what you have in mind."
             />
           </div>
         </SectionReveal>
@@ -138,10 +138,6 @@ export const Contact: React.FC<ContactProps> = ({
                   </a>
                 )}
               </div>
-
-              <p className="text-sm text-muted pt-1">
-                We reply as soon as we can.
-              </p>
             </div>
           </div>
 

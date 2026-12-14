@@ -36,14 +36,13 @@ export const OurStory: React.FC = () => {
               </MaskImageReveal>
               {/* TODO(client): Confirm exact artwork title for peacock2.jpeg */}
               <figcaption className="mt-3 flex items-baseline justify-between gap-4 ck-pencil">
-                <span>Plate 02, ornamental peacock filigree study</span>
-                <span>Studio study</span>
+                <span>Plate 02, Peacock filigree study</span>
               </figcaption>
             </figure>
           </div>
 
           {/* Right Column: Editorial Narrative */}
-          <div className="lg:col-span-7 space-y-8">
+          <div className="lg:col-span-7 space-y-6">
             <SectionReveal>
               <div id="our-story-heading">
                 <SectionHeading
@@ -53,28 +52,11 @@ export const OurStory: React.FC = () => {
               </div>
             </SectionReveal>
 
-            <SectionReveal stagger className="space-y-6 max-w-2xl">
+            <SectionReveal stagger className="max-w-2xl">
               <RevealItem>
                 <p className="ck-body-lead ck-dropcap">
-                  India’s artistic heritage is a world of stories told through colour, texture,
-                  pattern and imagination.
-                </p>
-              </RevealItem>
-
-              <RevealItem>
-                <p className="ck-body">
-                  Behind every handmade creation lies a person, a process, a memory and often
-                  a tradition passed through generations. Every brushstroke carries the steady
-                  patience of the hand that prepared the earth, mixed the pigment, and shaped
-                  the line.
-                </p>
-              </RevealItem>
-
-              <RevealItem>
-                <p className="ck-body">
-                  Chitrakatha exists to bring these stories closer to the world. It creates a
-                  quiet, thoughtful space where traditional craftsmanship and contemporary artistic
-                  expression can be discovered, understood, and experienced on their own terms.
+                  Behind every handmade piece is a person, a process, and a tradition.
+                  Chitrakatha brings these stories closer.
                 </p>
               </RevealItem>
             </SectionReveal>
@@ -85,33 +67,23 @@ export const OurStory: React.FC = () => {
                 “Every art has a story. Every story has a soul.”
               </p>
               <footer className="ck-meta">
-                {BRAND.name}, Chitra (visual art) and Kathaa (narrative)
+                {BRAND.name}, Chitra &amp; Kathaa
               </footer>
             </blockquote>
 
             {/* Classical Sanskrit Shloka */}
             <SectionReveal>
-              <div className="ck-stock p-6 md:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-                <div className="md:col-span-7 space-y-1.5">
+              <div className="ck-stock p-6 md:p-8 space-y-2">
+                <div className="space-y-1.5">
                   {BRAND.sanskritVerse.devanagari.map((line) => (
                     <p key={line} className="ck-sanskrit text-ink">
                       {line}
                     </p>
                   ))}
-                  <p className="ck-pencil pt-2">
-                    {BRAND.sanskritVerse.attribution}
-                  </p>
                 </div>
-                <div className="md:col-span-5 space-y-1 md:border-l md:border-rule md:pl-6">
-                  {BRAND.sanskritVerse.transliteration.map((line) => (
-                    <p
-                      key={line}
-                      className="font-body text-sm text-ink-2 leading-relaxed"
-                    >
-                      {line}
-                    </p>
-                  ))}
-                </div>
+                <p className="ck-pencil pt-2">
+                  {BRAND.sanskritVerse.attribution}
+                </p>
               </div>
             </SectionReveal>
           </div>

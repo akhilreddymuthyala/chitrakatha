@@ -6,6 +6,7 @@ import { ARTWORKS } from '../../src/data/artworks';
 
 const FORBIDDEN_PRICE_REGEX = /₹|\bRs\.?\b|\bprice\b|\bStarting at\b|\bcost\b|\bbudget\b/i;
 const FORBIDDEN_DEV_REGEX = /VITE_|\.env\b|placeholder|\bTODO\b|example\.com|\bLorem\b/i;
+const FORBIDDEN_OLD_CATEGORY = new RegExp(`\\b${['table', 'top'].join('')}\\b`, 'i');
 const FORBIDDEN_REMOVED_REGEX =
   /Living lineages|Studio expressions|Collection 0[123]|Unified desk channels|Receive seasonal stories|Available works|Commission Available/i;
 
@@ -60,6 +61,7 @@ test.describe('Phase 2 K-L, Phase 4 Axe A11y & Screenshots', () => {
           FORBIDDEN_DEV_REGEX
         );
         expect(blob, `Removed phrase found on ${routePath}`).not.toMatch(FORBIDDEN_REMOVED_REGEX);
+        expect(blob, `Old category name found on ${routePath}`).not.toMatch(FORBIDDEN_OLD_CATEGORY);
         expect(blob, `Removed Artists section text found on ${routePath}`).not.toMatch(
           /Artists behind|Discover the hands|Studio artist|View profile/i
         );
@@ -89,6 +91,7 @@ test.describe('Phase 2 K-L, Phase 4 Axe A11y & Screenshots', () => {
     );
     expect(sitemapXml).not.toMatch(FORBIDDEN_PRICE_REGEX);
     expect(sitemapXml).not.toMatch(/\b(Sindhu|Bhavya)\b|\/artists/i);
+    expect(sitemapXml).not.toMatch(FORBIDDEN_OLD_CATEGORY);
   });
 
   test('L. Resilience: failed image fallback, Slow 4G loading, offline shell, and ErrorBoundary', async ({

@@ -6,7 +6,7 @@ import { DriveImage } from '@/components/DriveImage';
 import { HeritageDivider } from '@/components/HeritageDivider';
 import { InquiryForm } from '@/components/InquiryForm';
 import { RevealItem, SectionReveal } from '@/components/MotionPrimitives';
-import type { Artwork } from '@/data/types';
+import { CATEGORY_LABELS, type Artwork } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { EDITORIAL_EASE, MOTION_TIMING } from '@/lib/motion';
 
@@ -32,10 +32,9 @@ export const ArtworkDetail: React.FC<ArtworkDetailProps> = ({ artwork }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const currentFrame = galleryFrames[activeIndex] ?? galleryFrames[0];
 
-  const defaultInquiryType =
-    artwork.category === 'wall-painting' ? 'Wall painting' : 'Tabletop painting';
+  const defaultInquiryType = CATEGORY_LABELS[artwork.category].optionLabel;
   const defaultSize =
-    artwork.category === 'tabletop' && artwork.size ? artwork.size : undefined;
+    artwork.category === 'studio' && artwork.size ? artwork.size : undefined;
 
   return (
     <article className="ck-container pt-10 md:pt-14 pb-24 space-y-14">

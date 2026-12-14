@@ -4,9 +4,10 @@ import type { InquiryTypeOption } from '@/components/InquiryForm';
 import { RevealItem, SectionReveal } from '@/components/MotionPrimitives';
 import { SectionHeading } from '@/components/SectionHeading';
 import { ART_FORMS } from '@/data/artForms';
+import { CATEGORY_LABELS } from '@/data/types';
 import { scrollToTarget } from '@/lib/navigation';
 
-const TABLETOP_SIZES = [
+const STUDIO_SIZES = [
   { label: 'A5', width: 13, height: 18, note: '148 × 210 mm' },
   { label: 'A4', width: 18, height: 26, note: '210 × 297 mm' },
   { label: 'A3', width: 25, height: 36, note: '297 × 420 mm' },
@@ -18,20 +19,17 @@ const COMMISSION_STEPS = [
   {
     number: '01',
     title: 'Share your idea',
-    description:
-      'Tell us about your inspiration, the room or wall it will live in, colour sensibilities, and your preferred art form.',
+    description: 'Tell us your inspiration, space, and preferred style.',
   },
   {
     number: '02',
     title: 'Shape the story',
-    description:
-      'Discuss composition sketches, palette studies, and dimensions directly with our studio before any commitment.',
+    description: 'Review sketches, colours, and sizes with our studio.',
   },
   {
     number: '03',
     title: 'Bring it to life',
-    description:
-      'Your piece is handcrafted with quiet care, with archival packaging, delivery, or on-site mural completion arranged as agreed.',
+    description: 'Your artwork is handcrafted and delivered with care.',
   },
 ] as const;
 
@@ -45,7 +43,7 @@ interface CreateYourStoryProps {
   selectedSize?: string;
   onStartCommission?: (artFormTitle: string) => void;
   onSelectOffering?: (prefill: OfferingPrefill) => void;
-  onSelectTabletopSize?: (size: string) => void;
+  onSelectStudioSize?: (size: string) => void;
 }
 
 /**
@@ -58,10 +56,10 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
   selectedSize = 'A3',
   onStartCommission,
   onSelectOffering,
-  onSelectTabletopSize,
+  onSelectStudioSize,
 }) => {
-  const [tabletopSize, setTabletopSize] = useState<string>(
-    TABLETOP_SIZES.some((s) => s.label === selectedSize) ? selectedSize : 'A3'
+  const [studioSize, setStudioSize] = useState<string>(
+    STUDIO_SIZES.some((s) => s.label === selectedSize) ? selectedSize : 'A3'
   );
   const [pickedExpression, setPickedExpression] = useState<string>(
     ART_FORMS.some((af) => af.title === selectedArtForm) ? selectedArtForm : ART_FORMS[0].title
@@ -72,8 +70,8 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
   };
 
   const handleSizePick = (sizeLabel: string, shouldScroll = false) => {
-    setTabletopSize(sizeLabel);
-    onSelectTabletopSize?.(sizeLabel);
+    setStudioSize(sizeLabel);
+    onSelectStudioSize?.(sizeLabel);
     if (shouldScroll) {
       scrollToInquiry();
     }
@@ -96,13 +94,13 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
       aria-labelledby="commissions-heading"
       className="ck-section bg-paper border-b border-rule"
     >
-      <div className="ck-container space-y-14">
+      <div className="ck-container space-y-10 md:space-y-12">
         <SectionReveal>
           <div id="commissions-heading">
             <SectionHeading
               roomNumber="06"
               title="Your memory. Your space. Your artwork."
-              subtitle="Commission bespoke creations across all seven expressions, from framed Kalamkari adaptations and Lippan Kaam reliefs to hand-painted wall murals and group DIY experiences."
+              subtitle="Commission bespoke works across all seven art forms."
             />
           </div>
         </SectionReveal>
@@ -118,13 +116,13 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8 items-stretch">
-              {/* Card 1: Tabletop Paintings + ISO Size Visual */}
+              {/* Card 1: Studio Paintings + ISO Size Visual */}
               <div className="flex flex-col justify-between gap-3">
                 <article className="flex-1 ck-stock border border-card-edge p-6 md:p-7 space-y-5 flex flex-col justify-between">
                   <div className="space-y-3">
                     <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
                       <h4 className="font-display text-2xl font-normal text-ink">
-                        Tabletop Paintings
+                        {CATEGORY_LABELS.studio.plural}
                       </h4>
                       <span className="ck-pencil num">01</span>
                     </div>
@@ -134,10 +132,10 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                     <div
                       className="flex flex-wrap gap-2 pt-1"
                       role="group"
-                      aria-label="Tabletop painting sizes"
+                      aria-label="Studio painting sizes"
                     >
-                      {TABLETOP_SIZES.map((s) => {
-                        const active = tabletopSize === s.label;
+                      {STUDIO_SIZES.map((s) => {
+                        const active = studioSize === s.label;
                         return (
                           <button
                             key={s.label}
@@ -161,8 +159,8 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                     type="button"
                     onClick={() =>
                       handleEnquireOffering({
-                        type: 'Tabletop painting',
-                        size: tabletopSize,
+                        type: CATEGORY_LABELS.studio.optionLabel,
+                        size: studioSize,
                       })
                     }
                     className="ck-btn ck-btn-sm min-h-[44px] w-full whitespace-nowrap"
@@ -176,8 +174,8 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="ck-meta text-xs text-ink">Pick your size</span>
                     <span className="ck-pencil num">
-                      {tabletopSize} ·{' '}
-                      {TABLETOP_SIZES.find((s) => s.label === tabletopSize)?.note}
+                      {studioSize} ·{' '}
+                      {STUDIO_SIZES.find((s) => s.label === studioSize)?.note}
                     </span>
                   </div>
                   <div
@@ -185,8 +183,8 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                     role="group"
                     aria-label="Proportional ISO A5 to A1 size guide"
                   >
-                    {TABLETOP_SIZES.map((item) => {
-                      const active = tabletopSize === item.label;
+                    {STUDIO_SIZES.map((item) => {
+                      const active = studioSize === item.label;
                       return (
                         <button
                           key={item.label}
@@ -227,7 +225,7 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                 <div className="space-y-3">
                   <div className="flex items-baseline justify-between border-b border-rule pb-2.5">
                     <h4 className="font-display text-2xl font-normal text-ink">
-                      Wall Paintings
+                      {CATEGORY_LABELS['wall-painting'].plural}
                     </h4>
                     <span className="ck-pencil num">02</span>
                   </div>
@@ -240,7 +238,7 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                   type="button"
                   onClick={() =>
                     handleEnquireOffering({
-                      type: 'Wall painting',
+                      type: CATEGORY_LABELS['wall-painting'].optionLabel,
                     })
                   }
                   className="ck-btn ck-btn-sm min-h-[44px] w-full whitespace-nowrap"
@@ -259,7 +257,7 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                     <span className="ck-pencil num">03</span>
                   </div>
                   <p className="ck-body text-sm">
-                    Have something special in mind? We also take customised orders in different sizes and designs.
+                    Something special in mind? Custom sizes and designs.
                   </p>
                 </div>
 
@@ -284,14 +282,13 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
             {COMMISSION_STEPS.map((step) => (
               <li key={step.number} className="list-none h-full">
-                <RevealItem className="h-full ck-stock p-7 space-y-5 flex flex-col justify-between">
-                  <div className="flex items-baseline justify-between border-b border-rule pb-3">
+                <RevealItem className="h-full ck-stock p-6 space-y-4 flex flex-col justify-between">
+                  <div className="border-b border-rule pb-2.5">
                     <span className="font-display text-3xl font-normal text-ink num">
                       {step.number}
                     </span>
-                    <span className="ck-pencil">Commission stage</span>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     <h3 className="font-display text-2xl font-normal text-ink">
                       {step.title}
                     </h3>
@@ -306,24 +303,14 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
         </SectionReveal>
 
         {/* Commission Invitation & Quick Expression Launcher */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center pt-4">
-          <div className="lg:col-span-6 space-y-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center pt-2">
+          <div className="lg:col-span-6 space-y-4">
             <h3 className="font-display text-3xl md:text-4xl font-light text-ink leading-tight">
               Shape a piece rooted in your space and story.
             </h3>
             <p className="ck-body">
-              Every custom artwork is shaped collaboratively. Dimensions, materials, and timelines
-              are confirmed only after reviewing your brief with our studio, never automated or
-              fixed blindly.
+              Every custom piece is shaped together with our studio.
             </p>
-            <blockquote className="border-l border-ink pl-5 py-1 space-y-1.5">
-              <p className="font-display text-xl font-light text-ink">
-                “Traditions are not just inherited. They are experienced.”
-              </p>
-              <footer className="ck-meta">
-                Across all 7 Chitrakatha expressions
-              </footer>
-            </blockquote>
           </div>
 
           <div className="lg:col-span-6 ck-stock-framed p-6 sm:p-8 md:p-10 space-y-6">
@@ -332,8 +319,7 @@ export const CreateYourStory: React.FC<CreateYourStoryProps> = ({
                 Choose an expression to begin
               </h4>
               <p className="ck-body text-sm">
-                Select any tradition below to prefill the unified studio and commission desk
-                in the Contact section.
+                Pick an expression to prefill the enquiry form.
               </p>
             </div>
 

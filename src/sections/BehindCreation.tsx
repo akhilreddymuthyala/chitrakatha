@@ -1,5 +1,4 @@
 import React from 'react';
-import { HeritageDivider } from '@/components/HeritageDivider';
 import { SectionReveal } from '@/components/MotionPrimitives';
 import { ProcessGallery } from '@/components/ProcessGallery';
 import { SectionHeading } from '@/components/SectionHeading';
@@ -17,26 +16,18 @@ export const BehindCreation: React.FC = () => {
       aria-labelledby="creation-heading"
       className="ck-section bg-paper-2 border-b border-rule"
     >
-      <div className="ck-container space-y-12">
+      <div className="ck-container space-y-8">
         <SectionReveal>
           <div id="creation-heading">
             <SectionHeading
               roomNumber="05"
               title="Every detail has a story."
-              subtitle="Before an artwork enters a room, it lives through hours of preparation: grinding earth, shaping clay, mapping geometry, and laying stroke over stroke."
+              subtitle="From first sketch to final stroke."
             />
           </div>
         </SectionReveal>
 
         <ProcessGallery stages={CREATION_STAGES} />
-
-        <HeritageDivider variant="hairline" />
-
-        <p className="ck-pencil max-w-2xl">
-          Documentary study plates above illustrate craft stages across Kalamkari linework,
-          Kutch Lippan Kaam relief, Dot Mandala dotting, Canvas brushwork, Pastel layering,
-          and guided DIY painting.
-        </p>
       </div>
     </section>
   );

@@ -25,7 +25,22 @@ export interface ArtForm {
   image: DriveMediaRef;
 }
 
-export type ArtworkCategory = 'tabletop' | 'wall-painting';
+export type ArtworkCategory = 'studio' | 'wall-painting';
+
+export const CATEGORY_LABELS = {
+  studio: {
+    plural: 'Studio Paintings',
+    singular: 'Studio Painting',
+    short: 'Studio',
+    optionLabel: 'Studio painting',
+  },
+  'wall-painting': {
+    plural: 'Wall Paintings',
+    singular: 'Wall Painting',
+    short: 'Wall',
+    optionLabel: 'Wall painting',
+  },
+} as const;
 
 export interface Artwork {
   id: string;
@@ -34,7 +49,7 @@ export interface Artwork {
   artFormSlug: string;
   artFormLabel: string;
   category: ArtworkCategory;
-  categoryLabel: 'Tabletop Painting' | 'Wall Painting';
+  categoryLabel: (typeof CATEGORY_LABELS)[ArtworkCategory]['singular'];
   medium: string;
   region?: string;
   classification: ArtFormClassification;
@@ -59,9 +74,6 @@ export interface CreationStage {
   number: string;
   title: string;
   artForm: string;
-  description: string;
-  studioNote: string;
-  materials: string[];
   image: DriveMediaRef;
 }
 

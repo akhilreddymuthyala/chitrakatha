@@ -10,7 +10,7 @@ import { ART_FORMS } from '@/data/artForms';
 import { ARTWORKS } from '@/data/artworks';
 import { driveImg } from '@/data/driveImages';
 import { SITE_CONTACT } from '@/data/siteConfig';
-import type { Artwork } from '@/data/types';
+import { CATEGORY_LABELS, type Artwork } from '@/data/types';
 import {
   buildInquiryMessage,
   buildWhatsAppUrlFromMessage,
@@ -19,12 +19,15 @@ import {
 } from '@/lib/inquiry';
 import { scrollToTarget } from '@/lib/navigation';
 
-type CategoryFilter = 'All' | 'Tabletop Paintings' | 'Wall Paintings';
+type CategoryFilter =
+  | 'All'
+  | (typeof CATEGORY_LABELS)['studio']['plural']
+  | (typeof CATEGORY_LABELS)['wall-painting']['plural'];
 
 const CATEGORY_FILTERS: readonly CategoryFilter[] = [
   'All',
-  'Tabletop Paintings',
-  'Wall Paintings',
+  CATEGORY_LABELS.studio.plural,
+  CATEGORY_LABELS['wall-painting'].plural,
 ];
 
 const CURATED_HANG_STYLE: Record<
@@ -52,7 +55,7 @@ const ASPECT_RATIO_MAP: Record<Artwork['primaryImage']['aspectRatio'], number> =
 
 function toPictureRailItem(artwork: Artwork): PictureRailItem {
   const hang = CURATED_HANG_STYLE[artwork.id] ?? { frame: 'black', mat: true, drop: 0 };
-  const inquiryType = artwork.category === 'wall-painting' ? 'Wall painting' : 'Tabletop painting';
+  const inquiryType = CATEGORY_LABELS[artwork.category].optionLabel;
   const inquiryMessage = buildInquiryMessage({
     inquiryType,
     size: artwork.category === 'wall-painting' ? undefined : artwork.size,
@@ -72,10 +75,10 @@ function toPictureRailItem(artwork: Artwork): PictureRailItem {
     drop: hang.drop,
     tag:
       artwork.category === 'wall-painting'
-        ? 'Wall Painting'
+        ? CATEGORY_LABELS['wall-painting'].singular
         : artwork.size
-        ? `Tabletop · ${artwork.size}`
-        : 'Tabletop',
+        ? `${CATEGORY_LABELS.studio.short} · ${artwork.size}`
+        : CATEGORY_LABELS.studio.short,
     categoryLabel: artwork.categoryLabel,
     sizeLabel: artwork.size || artwork.dimensions,
     medium: artwork.medium,
@@ -84,9 +87,9 @@ function toPictureRailItem(artwork: Artwork): PictureRailItem {
     whatsappUrl: buildWhatsAppUrlFromMessage(inquiryMessage),
     href: `/artworks/${artwork.slug}`,
     details: [
-      artwork.categoryLabel,
-      artwork.size || artwork.dimensions,
       artwork.medium,
+      artwork.size || artwork.dimensions,
+      artwork.categoryLabel,
     ],
   };
 }
@@ -116,7 +119,7 @@ export const ArtworkGallery: React.FC<ArtworkGalleryProps> = ({ onEnquireArtwork
     const msg =
       item.inquiryMessage ||
       buildInquiryMessage({
-        inquiryType: item.categoryLabel || 'Tabletop Painting',
+        inquiryType: item.categoryLabel || CATEGORY_LABELS.studio.singular,
         size: item.sizeLabel,
         artworkTitle: item.title,
         artForm: item.year,
@@ -145,8 +148,9 @@ export const ArtworkGallery: React.FC<ArtworkGalleryProps> = ({ onEnquireArtwork
     return ARTWORKS.filter((artwork) => {
       const matchesCategory =
         categoryFilter === 'All' ||
-        (categoryFilter === 'Tabletop Paintings' && artwork.category === 'tabletop') ||
-        (categoryFilter === 'Wall Paintings' && artwork.category === 'wall-painting');
+        (categoryFilter === CATEGORY_LABELS.studio.plural && artwork.category === 'studio') ||
+        (categoryFilter === CATEGORY_LABELS['wall-painting'].plural &&
+          artwork.category === 'wall-painting');
       const matchesForm = artFormFilter === 'all' || artwork.artFormSlug === artFormFilter;
       return matchesCategory && matchesForm;
     });
@@ -245,12 +249,7 @@ export const ArtworkGallery: React.FC<ArtworkGalleryProps> = ({ onEnquireArtwork
         <div className="flex flex-wrap items-center justify-between gap-2 ck-pencil">
           <span>
             Showing <strong className="text-ink font-medium num">{filteredArtworks.length}</strong>{' '}
-            {filteredArtworks.length === 1 ? 'work' : 'works'} on the hanging rail
-          </span>
-          <span>
-            {isTouchPrimary
-              ? 'Swipe along the rail. Tap a frame to view.'
-              : 'Hover to light a frame, drag along the rail, or click to lift and inspect the back.'}
+            {filteredArtworks.length === 1 ? 'work' : 'works'}
           </span>
         </div>
       </div>
@@ -276,8 +275,8 @@ export const ArtworkGallery: React.FC<ArtworkGalleryProps> = ({ onEnquireArtwork
           items={railItems}
           caption={
             isTouchPrimary
-              ? 'Swipe along the rail. Tap a frame to view.'
-              : 'Brush along the exhibition rail to illuminate a work, slide frames gently, or lift one off the wall to read its label.'
+              ? 'Slide along the rail and tap a frame to view.'
+              : 'Hover a frame, drag the rail, click to view.'
           }
           autoplay={false}
           labels={{

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { DriveImage } from '@/components/DriveImage';
-import { BRAND, BRAND_MEDIA, NAV_ITEMS, SITE_CONTACT } from '@/data/siteConfig';
+import { BRAND_MEDIA, NAV_ITEMS, SITE_CONTACT } from '@/data/siteConfig';
 import { scrollToTarget } from '@/lib/navigation';
 import { buildWhatsAppInquiryUrl } from '@/lib/whatsapp';
 
@@ -27,10 +27,10 @@ export const Footer: React.FC = () => {
 
   return (
     <footer className="bg-paper-2 border-t border-rule text-ink">
-      <div className="ck-container pt-14 pb-[calc(6.75rem+env(safe-area-inset-bottom))] md:py-20">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8 items-start">
+      <div className="ck-container pt-10 pb-[calc(6.25rem+env(safe-area-inset-bottom))] md:py-14">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
           {/* Brand Colophon */}
-          <div className="md:col-span-5 space-y-4">
+          <div className="md:col-span-5">
             <Link
               to="/"
               onClick={(e) => handleLinkClick(e, 'home')}
@@ -55,10 +55,6 @@ export const Footer: React.FC = () => {
                 Chitrakatha
               </span>
             </Link>
-            <p className="font-body text-base text-ink-2 leading-relaxed max-w-md">
-              {BRAND.footerStatement}
-            </p>
-            <p className="ck-meta">{BRAND.tagline}</p>
           </div>
 
           {/* Exhibition Rooms Navigation */}
@@ -122,21 +118,16 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-rule space-y-4 text-center">
-          <p className="text-xs text-muted">
-            © {new Date().getFullYear()} {BRAND.name} ({BRAND.pronunciation}). Digital Cultural Exhibition.
+        <div className="mt-8 pt-5 border-t border-rule space-y-1 text-center">
+          <p className="font-display italic text-base text-ink-2">
+            Made with love, just for you!
           </p>
-          <div className="space-y-1">
-            <p className="font-display italic text-base text-ink-2">
-              Made with love, just for you!
-            </p>
-            <p
-              data-testid="names-line"
-              className="font-display italic text-[13px] tracking-[0.04em] text-muted"
-            >
-              Sindhu &amp; Bhavya
-            </p>
-          </div>
+          <p
+            data-testid="names-line"
+            className="font-display italic text-[13px] tracking-[0.04em] text-muted"
+          >
+            Sindhu &amp; Bhavya
+          </p>
         </div>
       </div>
     </footer>

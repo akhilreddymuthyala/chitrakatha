@@ -46,7 +46,7 @@ export const Hero: React.FC = () => {
               variants={prefersReducedMotion ? undefined : fadeUpVariants}
               className="ck-body-lead text-ink-2 max-w-lg"
             >
-              Journey through India’s living art traditions, the hands behind them, and the stories within every stroke.
+              India’s living art traditions, stroke by stroke.
             </motion.p>
 
             <motion.div
@@ -89,8 +89,8 @@ export const Hero: React.FC = () => {
               />
               {/* TODO(client): Confirm exact artwork title for hanuman.jpeg */}
               <figcaption className="mt-3 flex items-baseline justify-between gap-4 ck-pencil">
-                <span>Plate 01, Panchamukhi Hanuman ink study on handmade paper</span>
-                <span>Chitrakatha archive</span>
+                <span>Plate 01, Panchamukhi Hanuman</span>
+                <span>Ink study</span>
               </figcaption>
             </figure>
           </motion.div>

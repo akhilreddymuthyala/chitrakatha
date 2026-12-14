@@ -12,7 +12,7 @@ import { CreateYourStory } from '@/sections/CreateYourStory';
 import { Contact } from '@/sections/Contact';
 import { DRIVE_IMAGES, driveImg } from '@/data/driveImages';
 import { BRAND } from '@/data/siteConfig';
-import type { Artwork } from '@/data/types';
+import { CATEGORY_LABELS, type Artwork } from '@/data/types';
 import { useDocumentHead } from '@/hooks/useDocumentHead';
 import {
   consumeClosingRailHistory,
@@ -23,8 +23,10 @@ import {
 export const HomePage: React.FC = () => {
   const location = useLocation();
   const [commissionArtForm, setCommissionArtForm] = useState<string>('Not sure yet');
-  const [inquiryType, setInquiryType] = useState<InquiryTypeOption>('Tabletop painting');
-  const [inquirySize, setInquirySize] = useState<string>('A3');
+  const [inquiryType, setInquiryType] = useState<InquiryTypeOption>(
+    CATEGORY_LABELS.studio.optionLabel
+  );
+  const [inquirySize, setInquirySize] = useState<string>('');
   const [inquiryArtworkTitle, setInquiryArtworkTitle] = useState<string | undefined>(undefined);
   const [inquiryContextChip, setInquiryContextChip] = useState<string | undefined>(undefined);
 
@@ -101,9 +103,7 @@ export const HomePage: React.FC = () => {
 
   const handleEnquireArtwork = (artwork: Artwork) => {
     setCommissionArtForm(artwork.artFormLabel);
-    setInquiryType(
-      artwork.category === 'wall-painting' ? 'Wall painting' : 'Tabletop painting'
-    );
+    setInquiryType(CATEGORY_LABELS[artwork.category].optionLabel);
     if (artwork.size && ['A5', 'A4', 'A3', 'A2', 'A1'].includes(artwork.size)) {
       setInquirySize(artwork.size);
     }
@@ -133,11 +133,11 @@ export const HomePage: React.FC = () => {
         <CreateYourStory
           selectedArtForm={commissionArtForm}
           selectedSize={inquirySize}
-          onSelectTabletopSize={(size) => {
+          onSelectStudioSize={(size) => {
             setInquirySize(size);
-            setInquiryType('Tabletop painting');
+            setInquiryType(CATEGORY_LABELS.studio.optionLabel);
             setInquiryArtworkTitle(undefined);
-            setInquiryContextChip(`Enquiring about: Tabletop painting (${size})`);
+            setInquiryContextChip(`Enquiring about: ${CATEGORY_LABELS.studio.optionLabel} (${size})`);
           }}
           onSelectOffering={(prefill) => {
             setInquiryType(prefill.type);
@@ -153,8 +153,8 @@ export const HomePage: React.FC = () => {
             setCommissionArtForm(artFormTitle);
             setInquiryArtworkTitle(undefined);
             setInquiryContextChip(`Enquiring about: ${artFormTitle}`);
-            if (artFormTitle === 'Wall Paintings') {
-              setInquiryType('Wall painting');
+            if (artFormTitle === CATEGORY_LABELS['wall-painting'].plural) {
+              setInquiryType(CATEGORY_LABELS['wall-painting'].optionLabel);
             } else {
               setInquiryType('Custom order');
             }

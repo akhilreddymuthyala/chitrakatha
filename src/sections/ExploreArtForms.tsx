@@ -11,6 +11,16 @@ import type { ArtForm } from '@/data/types';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { EDITORIAL_EASE } from '@/lib/motion';
 
+const ART_FORM_SUMMARIES: Record<string, string> = {
+  kalamkari: 'Hand-drawn botanical and narrative art in natural pigments.',
+  'lippan-kaam': 'Mud-and-mirror relief craft from Kutch that catches daylight.',
+  'dot-mandala': 'Meditative concentric patterns built dot by dot.',
+  'canvas-painting': 'Original oil and acrylic scenes with rich brushwork.',
+  'pastel-drawing': 'Soft dry pastels layered on textured cotton paper.',
+  'wall-paintings': 'Hand-painted murals tailored for homes and courtyards.',
+  'diy-acrylic': 'Beginner-friendly pre-sketched canvas kits for mindful painting.',
+};
+
 const STRIP_STAINS = [
   'var(--stain-1)',
   'var(--stain-2)',
@@ -66,13 +76,13 @@ export const ExploreArtForms: React.FC = () => {
       aria-labelledby="art-forms-heading"
       className="ck-section bg-paper-2 border-b border-rule"
     >
-      <div className="ck-container space-y-10 md:space-y-12">
+      <div className="ck-container space-y-8 md:space-y-10">
         <SectionReveal>
           <div id="art-forms-heading">
             <SectionHeading
               roomNumber="03"
               title="Seven expressions. Countless stories."
-              subtitle="Discover seven artistic expressions spanning traditional ink linework, mirror relief, studio painting, and site-specific wall murals."
+              subtitle="Seven expressions, one story."
             />
           </div>
         </SectionReveal>
@@ -81,7 +91,7 @@ export const ExploreArtForms: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           {/* Hanging Sample Strips Rail */}
           <div className="lg:col-span-5 space-y-4">
-            <p className="ck-meta text-ink">Select an expression strip</p>
+            <p className="ck-meta text-ink">Choose an expression</p>
             <div className="relative pt-4">
               <div className="h-px w-full bg-ink/40" aria-hidden="true" />
               <div
@@ -135,9 +145,6 @@ export const ExploreArtForms: React.FC = () => {
                 })}
               </div>
             </div>
-            <p className="ck-pencil">
-              Each strip holds a pigment and practice from the seven Chitrakatha disciplines.
-            </p>
           </div>
 
           {/* Chosen Strip Spotlight */}
@@ -179,7 +186,7 @@ export const ExploreArtForms: React.FC = () => {
                       </p>
                     )}
                     <p className="ck-body text-sm">
-                      {selectedArtForm.detailedStory}
+                      {ART_FORM_SUMMARIES[selectedArtForm.slug] ?? selectedArtForm.shortIntro}
                     </p>
                   </div>
                 </div>
@@ -188,7 +195,7 @@ export const ExploreArtForms: React.FC = () => {
                   <div className="border-t-0 space-y-2">
                     <h4 className="ck-meta text-ink">Materials</h4>
                     <ul className="space-y-1 text-sm text-ink-2">
-                      {selectedArtForm.materials.map((m) => (
+                      {selectedArtForm.materials.slice(0, 2).map((m) => (
                         <li key={m}>{m}</li>
                       ))}
                     </ul>
@@ -196,7 +203,7 @@ export const ExploreArtForms: React.FC = () => {
                   <div className="border-t-0 space-y-2">
                     <h4 className="ck-meta text-ink">Techniques</h4>
                     <ul className="space-y-1 text-sm text-ink-2">
-                      {selectedArtForm.techniques.map((t) => (
+                      {selectedArtForm.techniques.slice(0, 2).map((t) => (
                         <li key={t}>{t}</li>
                       ))}
                     </ul>
@@ -204,7 +211,7 @@ export const ExploreArtForms: React.FC = () => {
                 </div>
 
                 <div className="ck-ruled pt-5 space-y-1.5">
-                  <span className="ck-meta text-ink block">Selected works in this expression</span>
+                  <span className="ck-meta text-ink block">Works</span>
                   {relatedArtworks.length > 0 ? (
                     <div className="flex flex-wrap gap-x-5 gap-y-1.5">
                       {relatedArtworks.map((aw) => (
@@ -220,7 +227,7 @@ export const ExploreArtForms: React.FC = () => {
                     </div>
                   ) : (
                     <a href="#gallery" className="ck-link-slate text-sm w-fit">
-                      Explore Stories on Canvas
+                      See in gallery
                       <ArrowUpRight size={13} />
                     </a>
                   )}
@@ -231,13 +238,13 @@ export const ExploreArtForms: React.FC = () => {
                     to={`/art-forms/${selectedArtForm.slug}`}
                     className="ck-btn whitespace-nowrap"
                   >
-                    Read {selectedArtForm.title} essay
+                    Read more
                   </Link>
                   <a
                     href="#gallery"
                     className="ck-link-slate text-sm whitespace-nowrap"
                   >
-                    Browse artworks in gallery
+                    See in gallery
                   </a>
                 </div>
               </motion.div>

@@ -214,6 +214,7 @@
 
 .ck-input-ruled::placeholder {
   color: var(--color-muted);
+  opacity: 1;
 }
 
 .ck-input-ruled:focus-visible {

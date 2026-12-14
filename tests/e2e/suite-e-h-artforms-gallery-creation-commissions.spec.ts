@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ART_FORMS } from '../../src/data/artForms';
 import { ARTWORKS } from '../../src/data/artworks';
+import { CATEGORY_LABELS } from '../../src/data/types';
 import { assertNoHorizontalOverflow, expectImagesLoaded } from './helpers';
 
 test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
@@ -62,7 +63,7 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
     page,
   }, testInfo) => {
     const totalCount = ARTWORKS.length;
-    const tabletopCount = ARTWORKS.filter((a) => a.category === 'tabletop').length;
+    const studioCount = ARTWORKS.filter((a) => a.category === 'studio').length;
     const wallCount = ARTWORKS.filter((a) => a.category === 'wall-painting').length;
     const width = page.viewportSize()?.width ?? 1280;
     const isMobileView = width < 768;
@@ -76,18 +77,22 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
     // Exactly 3 filter chips + 1 Art form dropdown (no Artist dropdown)
     await expect(gallery.getByRole('button', { name: 'All', exact: true })).toBeVisible();
     await expect(
-      gallery.getByRole('button', { name: 'Tabletop Paintings', exact: true })
+      gallery.getByRole('button', { name: CATEGORY_LABELS.studio.plural, exact: true })
     ).toBeVisible();
-    await expect(gallery.getByRole('button', { name: 'Wall Paintings', exact: true })).toBeVisible();
+    await expect(
+      gallery.getByRole('button', { name: CATEGORY_LABELS['wall-painting'].plural, exact: true })
+    ).toBeVisible();
     expect(await gallery.locator('select').count()).toBe(1);
 
-    await expect(gallery).toContainText(`Showing ${totalCount} works on the hanging rail`);
+    await expect(gallery).toContainText(`Showing ${totalCount} works`);
 
-    await gallery.getByRole('button', { name: 'Tabletop Paintings', exact: true }).click();
-    await expect(gallery).toContainText(`Showing ${tabletopCount} works on the hanging rail`);
+    await gallery.getByRole('button', { name: CATEGORY_LABELS.studio.plural, exact: true }).click();
+    await expect(gallery).toContainText(`Showing ${studioCount} works`);
 
-    await gallery.getByRole('button', { name: 'Wall Paintings', exact: true }).click();
-    await expect(gallery).toContainText(`Showing ${wallCount} works on the hanging rail`);
+    await gallery
+      .getByRole('button', { name: CATEGORY_LABELS['wall-painting'].plural, exact: true })
+      .click();
+    await expect(gallery).toContainText(`Showing ${wallCount} works`);
 
     // Empty combination state when Wall Paintings + Canvas Painting selected
     await gallery.locator('select').selectOption('canvas-painting');
@@ -95,7 +100,7 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
       gallery.getByText('No artworks match this combination of filters.')
     ).toBeVisible();
     await gallery.getByRole('button', { name: 'Show all artworks' }).click();
-    await expect(gallery).toContainText(`Showing ${totalCount} works on the hanging rail`);
+    await expect(gallery).toContainText(`Showing ${totalCount} works`);
 
     // Hover lighting check on desktop non-touch mice, tap/click opens viewer (scroll static container; force:true handles pendulum sway)
     const firstFrame = gallery.locator('button[data-frame="0"]');
@@ -200,6 +205,10 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Enquire about this artwork' }).click();
     await page.waitForTimeout(700);
     await expect(page.locator('#contact-inquiry')).toContainText(`Enquiring about: ${ARTWORKS[0].title}`);
+    await expect(page.locator('#contact-inquiry').getByLabel('Your message')).toHaveAttribute(
+      'placeholder',
+      'e.g. Is this still available in A3? Can I get it framed?'
+    );
   });
 
   test('G. Creation images load, captions present, and mobile layout stays intact', async ({
@@ -235,8 +244,8 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
 
     const text = await comm.innerText();
     expect(text).toContain('What we create');
-    expect(text).toContain('Tabletop Paintings');
-    expect(text).toContain('Wall Paintings');
+    expect(text).toContain(CATEGORY_LABELS.studio.plural);
+    expect(text).toContain(CATEGORY_LABELS['wall-painting'].plural);
     expect(text).toContain('Customised Orders');
     for (const sz of ['A5', 'A4', 'A3', 'A2', 'A1']) {
       await expect(
@@ -249,23 +258,33 @@ test.describe('Phase 2 E-H: Art Forms, Gallery, Creation, Commissions', () => {
     await comm.getByRole('button', { name: /Select A2 size/i }).click();
     await page.waitForTimeout(500);
     await expect(page.locator('#contact-inquiry')).toContainText(
-      'Enquiring about: Tabletop painting (A2)'
+      `Enquiring about: ${CATEGORY_LABELS.studio.optionLabel} (A2)`
     );
     await expect(page.locator('#contact-inquiry label:has-text("Size")')).toBeVisible();
 
-    // Click Wall Paintings Enquire button -> sets Wall painting & context chip
+    // Click Wall Paintings Enquire button -> sets Wall painting & context chip & wall placeholder
     await page.evaluate(() => document.getElementById('commissions')?.scrollIntoView({ behavior: 'auto' }));
     await comm.locator('article').nth(1).getByRole('button', { name: 'Enquire' }).click();
     await page.waitForTimeout(500);
-    await expect(page.locator('#contact-inquiry')).toContainText('Enquiring about: Wall painting');
+    await expect(page.locator('#contact-inquiry')).toContainText(
+      `Enquiring about: ${CATEGORY_LABELS['wall-painting'].optionLabel}`
+    );
     await expect(
-      page.locator('#contact-inquiry').getByLabel('Wall size or location (optional)')
+      page.locator('#contact-inquiry').getByLabel('Wall size or location')
     ).toBeVisible();
+    await expect(page.locator('#contact-inquiry').getByLabel('Your message')).toHaveAttribute(
+      'placeholder',
+      'e.g. A folk-art mural for my balcony wall, about 8 x 10 ft.'
+    );
 
-    // Click Customised Orders Enquire -> sets Custom order
+    // Click Customised Orders Enquire -> sets Custom order & custom placeholder
     await page.evaluate(() => document.getElementById('commissions')?.scrollIntoView({ behavior: 'auto' }));
     await comm.locator('article').nth(2).getByRole('button', { name: 'Enquire' }).click();
     await page.waitForTimeout(500);
     await expect(page.locator('#contact-inquiry')).toContainText('Enquiring about: Custom order');
+    await expect(page.locator('#contact-inquiry').getByLabel('Your message')).toHaveAttribute(
+      'placeholder',
+      'e.g. A family portrait in Kalamkari style, A2, as a gift.'
+    );
   });
 });

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import { CONFIGURED_URL } from '../../playwright.config';
 import { ARTWORKS } from '../../src/data/artworks';
+import { CATEGORY_LABELS } from '../../src/data/types';
 
 test.describe('Phase 2 I-J: Contact Channels, Routing, SEO Assets, 404', () => {
   test('I1. Unconfigured preview hides WhatsApp and email, keeps Instagram full-width', async ({
@@ -19,10 +20,37 @@ test.describe('Phase 2 I-J: Contact Channels, Routing, SEO Assets, 404', () => {
 
     const directCard = contact.getByRole('heading', { name: 'Reach us directly' }).locator('..').locator('..');
     await expect(directCard).toContainText('@chitrakathaa__');
-    await expect(directCard).toContainText('We reply as soon as we can.');
 
     const contactText = await contact.innerText();
     expect(contactText).not.toMatch(/VITE_|placeholder|\.env/i);
+
+    // Category-specific placeholders & typed text preservation
+    const msgInput = form.getByLabel('Your message');
+    await expect(msgInput).toHaveAttribute(
+      'placeholder',
+      'e.g. An A3 peacock painting for my living room.'
+    );
+    await form.getByRole('button', { name: /Wall/i }).click();
+    await expect(msgInput).toHaveAttribute(
+      'placeholder',
+      'e.g. A folk-art mural for my balcony wall, about 8 x 10 ft.'
+    );
+    await expect(form.getByLabel('Wall size or location')).toHaveAttribute(
+      'placeholder',
+      'e.g. Living room wall, 8 x 10 ft'
+    );
+    await form.getByRole('button', { name: /Custom/i }).click();
+    await expect(msgInput).toHaveAttribute(
+      'placeholder',
+      'e.g. A family portrait in Kalamkari style, A2, as a gift.'
+    );
+
+    // Typed text is preserved when switching options
+    await msgInput.fill('Custom family gift request');
+    await form.getByRole('button', { name: /Studio/i }).click();
+    await expect(msgInput).toHaveValue('Custom family gift request');
+    await form.getByRole('button', { name: /Wall/i }).click();
+    await expect(msgInput).toHaveValue('Custom family gift request');
   });
 
   test('I2. Configured env tests WhatsApp, Instagram clipboard toast, Email routing, validation, persistence', async ({
@@ -80,19 +108,22 @@ test.describe('Phase 2 I-J: Contact Channels, Routing, SEO Assets, 404', () => {
     await form.getByRole('button', { name: 'Message on Instagram' }).click();
     await expect(form).toContainText('Please add your message');
 
-    // Art form dropdown has no numbering and defaults to "Not sure yet"
-    const options = await form.getByLabel('Art form (optional)').locator('option').allInnerTexts();
+    // Size defaults to "Choose a size"; Art form defaults to "Not sure yet" with no numbering
+    const sizeOptions = await form.getByLabel('Size').locator('option').allInnerTexts();
+    expect(sizeOptions[0]).toBe('Choose a size');
+    const options = await form.getByLabel('Art form').locator('option').allInnerTexts();
     expect(options[0]).toBe('Not sure yet');
     expect(options.some((o) => /^\d{2}\s/.test(o))).toBe(false);
 
     // Optional contact expander
-    await expect(form.getByLabel('Email or phone (optional)')).toHaveCount(0);
-    await form.getByRole('button', { name: '+ Add email or phone (optional)' }).click();
-    await form.getByLabel('Email or phone (optional)').fill('+91 90000 11111');
+    await expect(form.getByLabel('Email or phone')).toHaveCount(0);
+    await form.getByRole('button', { name: '+ Add email or phone' }).click();
+    await form.getByLabel('Email or phone').fill('+91 90000 11111');
 
     // Fill message & send via WhatsApp
+    await form.getByLabel('Size').selectOption('A3');
     await form.getByLabel('Your message').fill('Looking for an A4 hand-painted study.');
-    await form.getByLabel('Art form (optional)').selectOption('Kalamkari Style');
+    await form.getByLabel('Art form').selectOption('Kalamkari Style');
     await form.getByRole('button', { name: 'Send on WhatsApp' }).click();
 
     const waUrl = await page.evaluate(
@@ -100,7 +131,7 @@ test.describe('Phase 2 I-J: Contact Channels, Routing, SEO Assets, 404', () => {
     );
     expect(waUrl.startsWith('https://wa.me/919876543210?text=')).toBe(true);
     const decodedWa = new URL(waUrl).searchParams.get('text') ?? '';
-    expect(decodedWa).toContain('Tabletop painting (A3)');
+    expect(decodedWa).toContain(`${CATEGORY_LABELS.studio.optionLabel} (A3)`);
     expect(decodedWa).toContain('Art form: Kalamkari Style');
     expect(decodedWa).toContain('Name: Kavya Nair');
     expect(decodedWa).toContain('Contact: +91 90000 11111');
